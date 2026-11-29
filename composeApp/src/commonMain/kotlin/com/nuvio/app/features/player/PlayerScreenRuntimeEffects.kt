@@ -6,6 +6,7 @@ import com.nuvio.app.core.network.NetworkStatusRepository
 import com.nuvio.app.core.ui.LocalFold
 import com.nuvio.app.core.ui.NuvioToastController
 import com.nuvio.app.features.party.PartyRepository
+import com.nuvio.app.isDesktop
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.features.shuffle.EpisodeShuffleRepository
 import com.nuvio.app.features.shuffle.ShuffleSurface
@@ -500,6 +501,7 @@ private fun PlayerScreenRuntime.BindPlayerUiVisibilityEffects() {
         }
     }
 
+    val desktopDialogOpen = rememberDesktopPcDialogOpen()
     LaunchedEffect(
         folded,
         controlsVisible,
@@ -508,6 +510,9 @@ private fun PlayerScreenRuntime.BindPlayerUiVisibilityEffects() {
         snapshotSignals.isPlaying,
         snapshotSignals.isLoading,
         showParentalGuide,
+        isPanelOpen,
+        showChaptersPanel,
+        desktopDialogOpen,
         errorMessage,
     ) {
         if (
@@ -516,11 +521,14 @@ private fun PlayerScreenRuntime.BindPlayerUiVisibilityEffects() {
             !playbackSnapshot.isPlaying ||
             playbackSnapshot.isLoading ||
             showParentalGuide ||
+            isPanelOpen ||
+            showChaptersPanel ||
+            desktopDialogOpen ||
             errorMessage != null
         ) {
             return@LaunchedEffect
         }
-        delay(if (folded) 5000 else 3500)
+        delay(if (isDesktop || folded) 5000L else 3500L)
         controlsVisible = false
     }
 

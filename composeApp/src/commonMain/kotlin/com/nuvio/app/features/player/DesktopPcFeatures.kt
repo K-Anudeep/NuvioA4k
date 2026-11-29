@@ -1,6 +1,7 @@
 package com.nuvio.app.features.player
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 
 internal data class DesktopPlayerShortcutCallbacks(
     val onTogglePlayback: () -> Unit,
@@ -18,6 +19,11 @@ internal expect fun registerDesktopPlayerShortcuts(callbacks: DesktopPlayerShort
 internal expect fun toggleDesktopFullscreen()
 
 internal expect fun toggleDesktopMute(): PlayerAudioLevel?
+
+internal expect fun Modifier.desktopPlayerHideCursor(hideCursor: Boolean): Modifier
+
+@Composable
+internal expect fun rememberDesktopPcDialogOpen(): Boolean
 
 @Composable
 internal expect fun DesktopPlayerVolumeControl(onInteraction: () -> Unit)

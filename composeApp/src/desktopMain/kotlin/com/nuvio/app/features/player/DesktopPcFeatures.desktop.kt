@@ -31,6 +31,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +41,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.size
@@ -57,8 +60,12 @@ import com.nuvio.app.features.settings.SettingsNavigationRow
 import com.nuvio.app.features.settings.SettingsSection
 import com.nuvio.app.features.settings.SettingsSwitchRow
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.awt.Point
+import java.awt.Toolkit
+import java.awt.image.BufferedImage
 
 internal object DesktopPlayerShortcutRegistry {
     @Volatile
@@ -75,6 +82,25 @@ internal actual fun toggleDesktopFullscreen() {
 
 internal actual fun toggleDesktopMute(): PlayerAudioLevel? =
     DesktopActiveMpvAudio.toggleMute()
+
+private val desktopOverlayDialogOpenFlow = MutableStateFlow(false)
+
+private val BlankDesktopPointerIcon: PointerIcon by lazy {
+    val image = BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB)
+    val cursor = Toolkit.getDefaultToolkit().createCustomCursor(
+        image,
+        Point(0, 0),
+        "nuvio_blank_cursor",
+    )
+    PointerIcon(cursor)
+}
+
+internal actual fun Modifier.desktopPlayerHideCursor(hideCursor: Boolean): Modifier =
+    if (hideCursor) pointerHoverIcon(BlankDesktopPointerIcon, overrideDescendants = true) else this
+
+@Composable
+internal actual fun rememberDesktopPcDialogOpen(): Boolean =
+    desktopOverlayDialogOpenFlow.collectAsStateWithLifecycle().value
 
 @Composable
 internal actual fun DesktopPlayerVolumeControl(onInteraction: () -> Unit) {
@@ -393,6 +419,13 @@ internal actual fun DesktopPlayerPcControlsOverlay(
     var showAnime4kDialog by remember { mutableStateOf(false) }
     var showAudioDialog by remember { mutableStateOf(false) }
     var devices by remember { mutableStateOf<List<DesktopAudioDevice>>(emptyList()) }
+
+    LaunchedEffect(showAnime4kDialog, showAudioDialog) {
+        desktopOverlayDialogOpenFlow.value = showAnime4kDialog || showAudioDialog
+    }
+    DisposableEffect(Unit) {
+        onDispose { desktopOverlayDialogOpenFlow.value = false }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         AnimatedVisibility(

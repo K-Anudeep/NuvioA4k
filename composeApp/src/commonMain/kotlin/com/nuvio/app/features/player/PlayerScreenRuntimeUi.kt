@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -204,26 +205,47 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
         }
     }
 
+    val desktopDialogOpen = rememberDesktopPcDialogOpen()
+    val hideDesktopCursor = isDesktop &&
+        !controlsVisible &&
+        playbackSnapshot.isPlaying &&
+        !playbackSnapshot.isLoading &&
+        !isPanelOpen &&
+        !showChaptersPanel &&
+        !desktopDialogOpen &&
+        errorMessage == null
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .padding(end = partyPanelInset)
             .clipToBounds()
+            .desktopPlayerHideCursor(hideDesktopCursor)
             .onSizeChanged { layoutSize = it }
             .then(
                 if (isDesktop) {
                     Modifier.pointerInput(Unit) {
+                        var lastPointerPos: Offset? = null
                         var lastMoveWake = TimeSource.Monotonic.markNow()
                         awaitPointerEventScope {
                             while (true) {
                                 val event = awaitPointerEvent(PointerEventPass.Initial)
-                                if (event.type == PointerEventType.Move &&
-                                    !playerControlsLocked &&
-                                    lastMoveWake.elapsedNow().inWholeMilliseconds >= 150L
-                                ) {
-                                    lastMoveWake = TimeSource.Monotonic.markNow()
-                                    controlsVisible = true
-                                    controlsActivityTick += 1
+                                if (event.type == PointerEventType.Move) {
+                                    val pos = event.changes.firstOrNull()?.position ?: continue
+                                    if (lastPointerPos == null) {
+                                        lastPointerPos = pos
+                                        continue
+                                    }
+                                    if (isRealPointerMovement(lastPointerPos, pos)) {
+                                        lastPointerPos = pos
+                                        if (!playerControlsLocked &&
+                                            lastMoveWake.elapsedNow().inWholeMilliseconds >= 150L
+                                        ) {
+                                            lastMoveWake = TimeSource.Monotonic.markNow()
+                                            controlsVisible = true
+                                            controlsActivityTick += 1
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -432,6 +454,12 @@ private val PlayerScreenRuntime.activeAddonLogo: String?
     get() = addonsUiState.addons.firstNotNullOfOrNull { addon ->
         addon.manifest?.takeIf { addon.streamAddonInstanceId(it.id) == activeProviderAddonId }?.logoUrl
     }
+
+internal fun isRealPointerMovement(
+    previous: Offset?,
+    current: Offset,
+    thresholdPx: Float = 2f,
+): Boolean = previous != null && (current - previous).getDistance() >= thresholdPx
 
 private fun PlayerScreenRuntime.currentInitialPositionRequestKey(): String? {
     val positionMs = activeInitialPositionMs.takeIf { it > 0L } ?: return null
