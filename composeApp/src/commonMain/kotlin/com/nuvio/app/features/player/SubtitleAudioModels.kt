@@ -128,7 +128,7 @@ data class SubtitleStyleState(
     val outlineWidth: Int = SUBTITLE_OUTLINE_WIDTH_DEFAULT,
     val bold: Boolean = false,
     val fontSizeSp: Int = 18,
-    val bottomOffset: Int = 20,
+    val bottomOffset: Int = 0,
     val stripSdh: Boolean = false,
     val useForcedSubtitles: Boolean = true,
     val showOnlyPreferredLanguages: Boolean = false,

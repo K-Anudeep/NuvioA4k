@@ -1,5 +1,6 @@
 package com.nuvio.app
 
+import androidx.compose.ui.geometry.Offset
 import com.nuvio.app.core.build.AppVersionConfig
 import com.nuvio.app.core.storage.DesktopAppPaths
 import com.nuvio.app.core.storage.DesktopKeyValueStore
@@ -16,6 +17,8 @@ import com.nuvio.app.features.player.DesktopAnime4kPreset
 import com.nuvio.app.features.player.DesktopAnime4kState
 import com.nuvio.app.features.player.DesktopAudioPassthrough
 import com.nuvio.app.features.player.DesktopAudioPassthroughSettings
+import com.nuvio.app.features.player.SubtitleStyleState
+import com.nuvio.app.features.player.isRealPointerMovement
 import com.nuvio.app.features.updater.AppUpdaterRepository
 import com.nuvio.app.features.updater.UpdateChannel
 import com.nuvio.app.features.updater.VersionUtils
@@ -235,5 +238,18 @@ class DesktopPcFeaturesTest {
         )
         assertEquals("v1.0.2", selected?.tag)
         assertEquals("NuvioA4k-Windows-Portable-x64.zip", selected?.assetName)
+    }
+
+    @Test
+    fun realPointerMovementIgnoresStationarySyntheticEvents() {
+        assertFalse(isRealPointerMovement(null, Offset(500f, 300f)))
+        assertFalse(isRealPointerMovement(Offset(500f, 300f), Offset(500f, 300f)))
+        assertFalse(isRealPointerMovement(Offset(500f, 300f), Offset(501f, 301f)))
+        assertTrue(isRealPointerMovement(Offset(500f, 300f), Offset(503f, 300f)))
+    }
+
+    @Test
+    fun defaultSubtitleBottomOffsetIsZero() {
+        assertEquals(0, SubtitleStyleState.DEFAULT.bottomOffset)
     }
 }
