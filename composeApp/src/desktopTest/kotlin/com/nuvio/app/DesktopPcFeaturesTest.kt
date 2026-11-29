@@ -1,5 +1,6 @@
 package com.nuvio.app
 
+import com.nuvio.app.core.build.AppVersionConfig
 import com.nuvio.app.core.storage.DesktopAppPaths
 import com.nuvio.app.core.storage.DesktopKeyValueStore
 import com.nuvio.app.core.ui.DesktopDisplaySettings
@@ -15,6 +16,9 @@ import com.nuvio.app.features.player.DesktopAnime4kPreset
 import com.nuvio.app.features.player.DesktopAnime4kState
 import com.nuvio.app.features.player.DesktopAudioPassthrough
 import com.nuvio.app.features.player.DesktopAudioPassthroughSettings
+import com.nuvio.app.features.updater.AppUpdaterRepository
+import com.nuvio.app.features.updater.UpdateChannel
+import com.nuvio.app.features.updater.VersionUtils
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -203,5 +207,33 @@ class DesktopPcFeaturesTest {
         } finally {
             fakeRoot.deleteRecursively()
         }
+    }
+
+    @Test
+    fun appVersionConfigExposesBothDesktopAndOriginalMobileVersions() {
+        assertEquals("1.0.1", AppVersionConfig.DESKTOP_VERSION_NAME)
+        assertTrue(AppVersionConfig.VERSION_NAME.isNotBlank())
+        assertTrue(AppVersionConfig.VERSION_CODE > 0)
+        assertTrue(VersionUtils.isRemoteNewer("v1.0.2", AppVersionConfig.DESKTOP_VERSION_NAME))
+        assertFalse(VersionUtils.isRemoteNewer("v1.0.1", AppVersionConfig.DESKTOP_VERSION_NAME))
+    }
+
+    @Test
+    fun windowsUpdaterSelectsPortableWindowsZipOverApk() {
+        val response = """{
+            "tag_name": "v1.0.2",
+            "name": "NuvioA4k - Windows v1.0.2",
+            "assets": [
+                {"name": "app-arm64-v8a.apk", "browser_download_url": "https://example.com/app.apk"},
+                {"name": "NuvioA4k-Windows-Portable-x64.zip", "browser_download_url": "https://example.com/NuvioA4k-Windows-Portable-x64.zip"}
+            ]
+        }"""
+        val selected = AppUpdaterRepository.selectUpdate(
+            responseBody = response,
+            channel = UpdateChannel.STABLE,
+            supportedAbis = listOf("windows-x64", "x64"),
+        )
+        assertEquals("v1.0.2", selected?.tag)
+        assertEquals("NuvioA4k-Windows-Portable-x64.zip", selected?.assetName)
     }
 }

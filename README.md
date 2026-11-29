@@ -1,8 +1,11 @@
+> [!WARNING]
+> **Personal Project Disclaimer:** This project was built around my personal use case of combining **Anime4K GPU upscaling** and **Surround Sound (WASAPI) Passthrough** with the **Nuvio Mobile** experience on Windows for my own needs. Not all features from Nuvio Mobile have been tested, some functionality may be incomplete or unstable, and updates might also be rare.
+
 <div align="center">
 
   <img src="https://nuvio.tv/assets/nuvio-app-logo-wordmark.webp" alt="Nuvio" width="320" />
 
-  <h1>Nuvio Desktop (Windows)</h1>
+  <h1>NuvioA4k - Windows</h1>
 
   <p>
     A custom (attempt at) 1:1 Windows PC port of <strong><a href="https://github.com/NuvioMedia/NuvioMobile">NuvioMobile</a></strong> built with Kotlin Multiplatform &amp; Compose Multiplatform, enhanced for desktop with <strong>libmpv</strong>, <strong>Anime4K v4.0.1 GPU upscaling</strong>, <strong>native Windows WASAPI bitstream audio passthrough</strong>, and a standalone portable Windows GUI release.
@@ -50,16 +53,19 @@
   - Configurable **Desktop UI Scale** (`100%`–`140%`, default `120%`) in **Settings → Appearance → Display**.
   - Widescreen desktop hero proportions and `1920×1080` decoded TMDB `/original/` & Metahub `/large/` hero/detail backdrops.
 - **Low-RAM & Smooth Performance Architecture**:
-  - Standalone `jpackage` GUI executable (`Nuvio.exe`, **no terminal window**) using ~485 MB RAM at idle/browsing (`-Xmx512m` G1GC with periodic heap uncommit, `72 MB` Coil RAM cache, double-buffered zero-GC `libmpv` OpenGL renderer, disabled desktop per-frame Haze blur, and IPv4-first DNS).
+  - Standalone `jpackage` GUI executable (`NuvioA4k.exe`, **no terminal window**) using ~485 MB RAM at idle/browsing (`-Xmx512m` G1GC with periodic heap uncommit, `72 MB` Coil RAM cache, double-buffered zero-GC `libmpv` OpenGL renderer, disabled desktop per-frame Haze blur, and IPv4-first DNS).
+- **GitHub Releases Auto-Updater & Dual Version Info**:
+  - Checks `K-Anudeep/NuvioA4k-Windows` GitHub Releases automatically (or via **Settings → System → About → Check for updates**), downloads the portable ZIP with progress, and updates `NuvioA4k.exe` in-place while preserving your `NuvioA4k\data\` folder.
+  - **Settings → System → About** displays both the **NuvioA4k - Windows** version and the **Original NuvioMobile Build** version.
 
 ---
 
 ## Portable Windows Release
 
-1. Download **`Nuvio-Portable-Windows-x64.zip`** from the GitHub Releases page.
-2. Extract the `Nuvio` folder anywhere on your PC.
-3. Run **`Nuvio.exe`** (no installer, no Java installation, and no terminal window required).
-4. All preferences, caches, and downloads stay portable inside `Nuvio\data\` right next to `Nuvio.exe`.
+1. Download **`NuvioA4k-Windows-Portable-x64.zip`** from the GitHub Releases page.
+2. Extract the `NuvioA4k` folder anywhere on your PC.
+3. Run **`NuvioA4k.exe`** (no installer, no Java installation, and no terminal window required).
+4. All preferences, caches, and downloads stay portable inside `NuvioA4k\data\` right next to `NuvioA4k.exe`.
 
 ---
 
@@ -92,7 +98,7 @@
 :: Run desktop unit tests
 .\test.cmd --tests "com.nuvio.app.DesktopPcFeaturesTest"
 
-:: Package portable GUI release (release\Nuvio\Nuvio.exe + release\Nuvio-Portable-Windows-x64.zip)
+:: Package portable GUI release (release\NuvioA4k\NuvioA4k.exe + release\NuvioA4k-Windows-Portable-x64.zip)
 .\package-portable.cmd
 ```
 

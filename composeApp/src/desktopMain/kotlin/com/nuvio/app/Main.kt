@@ -66,7 +66,7 @@ fun main() = application {
 
     Window(
         onCloseRequest = ::exitApplication,
-        title = "Nuvio",
+        title = "NuvioA4k - Windows",
         icon = painterResource(Res.drawable.app_icon_original),
         state = windowState,
         onPreviewKeyEvent = { event ->

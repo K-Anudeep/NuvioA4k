@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.rounded.Computer
+import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Policy
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -15,6 +17,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.build.AppVersionConfig
+import com.nuvio.app.isDesktop
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.about_licenses_attributions_subtitle
 import nuvio.composeapp.generated.resources.about_supporters_contributors_subtitle
@@ -32,6 +35,8 @@ import nuvio.composeapp.generated.resources.updates_debug_test_title
 import org.jetbrains.compose.resources.stringResource
 
 private const val PRIVACY_POLICY_URL = "https://nuvio.tv/privacy-policy"
+private const val DESKTOP_RELEASES_URL = "https://github.com/K-Anudeep/NuvioA4k-Windows/releases"
+private const val UPSTREAM_REPO_URL = "https://github.com/NuvioMedia/NuvioMobile"
 
 internal fun LazyListScope.aboutSettingsContent(
     isTablet: Boolean,
@@ -48,6 +53,24 @@ internal fun LazyListScope.aboutSettingsContent(
             isTablet = isTablet,
         ) {
             SettingsGroup(isTablet = isTablet) {
+                if (isDesktop) {
+                    SettingsNavigationRow(
+                        title = "NuvioA4k - Windows",
+                        description = "v${AppVersionConfig.DESKTOP_VERSION_NAME} (Portable Windows x64)",
+                        icon = Icons.Rounded.Computer,
+                        isTablet = isTablet,
+                        onClick = { uriHandler.openUri(DESKTOP_RELEASES_URL) },
+                    )
+                    SettingsGroupDivider(isTablet = isTablet)
+                    SettingsNavigationRow(
+                        title = "Original NuvioMobile Build",
+                        description = "v${AppVersionConfig.VERSION_NAME} (Build ${AppVersionConfig.VERSION_CODE})",
+                        icon = Icons.Rounded.PhoneAndroid,
+                        isTablet = isTablet,
+                        onClick = { uriHandler.openUri(UPSTREAM_REPO_URL) },
+                    )
+                    SettingsGroupDivider(isTablet = isTablet)
+                }
                 if (showSupportersContributorsPage) {
                     SettingsNavigationRow(
                         title = stringResource(Res.string.compose_settings_page_supporters_contributors),
@@ -122,17 +145,34 @@ internal fun LazyListScope.settingsFooterContent(isTablet: Boolean) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
-            Text(
-                text = stringResource(
-                    Res.string.compose_about_version_format,
-                    AppVersionConfig.VERSION_NAME,
-                    AppVersionConfig.VERSION_CODE,
-                ),
-                modifier = Modifier.fillMaxWidth(),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
+            if (isDesktop) {
+                Text(
+                    text = "NuvioA4k - Windows v${AppVersionConfig.DESKTOP_VERSION_NAME}",
+                    modifier = Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    text = "Based on NuvioMobile v${AppVersionConfig.VERSION_NAME} (${AppVersionConfig.VERSION_CODE})",
+                    modifier = Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            } else {
+                Text(
+                    text = stringResource(
+                        Res.string.compose_about_version_format,
+                        AppVersionConfig.VERSION_NAME,
+                        AppVersionConfig.VERSION_CODE,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }

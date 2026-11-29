@@ -7,6 +7,7 @@ import com.nuvio.app.core.build.AppFeaturePolicy
 import com.nuvio.app.core.build.AppVersionConfig
 import com.nuvio.app.core.i18n.localizedByteUnit
 import com.nuvio.app.core.ui.NuvioToastController
+import com.nuvio.app.isDesktop
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -112,7 +113,7 @@ class AppUpdaterController internal constructor(
             if (channel != preferences.channel.value) return@launch
 
             result.onSuccess { update ->
-                val remoteNewer = VersionUtils.isRemoteNewer(update.tag, AppVersionConfig.VERSION_NAME)
+                val remoteNewer = VersionUtils.isRemoteNewer(update.tag, currentAppVersionName())
                 val ignored = ignoredTag != null && ignoredTag == update.tag
                 val shouldShowDialog = remoteNewer && (force || !ignored)
 
@@ -164,8 +165,11 @@ class AppUpdaterController internal constructor(
         }
     }
 
+    private fun currentAppVersionName(): String =
+        if (isDesktop) AppVersionConfig.DESKTOP_VERSION_NAME else AppVersionConfig.VERSION_NAME
+
     private suspend fun noUpdateMessage(channel: UpdateChannel): String = getString(
-        if (channel == UpdateChannel.STABLE && VersionUtils.isPrerelease(AppVersionConfig.VERSION_NAME)) {
+        if (channel == UpdateChannel.STABLE && VersionUtils.isPrerelease(currentAppVersionName())) {
             Res.string.updates_waiting_for_stable
         } else {
             Res.string.updates_latest_version
