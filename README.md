@@ -1,7 +1,7 @@
 > [!WARNING]
 > **Personal Project Disclaimer:** This project was built around my personal use case of combining **Anime4K GPU upscaling** and **Surround Sound (WASAPI) Passthrough** with the **Nuvio Mobile** experience on Windows for my own needs. Not all features from Nuvio Mobile have been tested, some functionality may be incomplete or unstable, and updates might also be rare.
 
-> [!DISCLAIMER]
+> [DISCLAIMER]
 > Gemini AI has been used for this project.
 
 <div align="center">
