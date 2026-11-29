@@ -18,6 +18,8 @@ import org.lwjgl.glfw.GLFW
 import org.lwjgl.opengl.GL
 import org.lwjgl.opengl.GL11
 import org.lwjgl.opengl.GL12
+import org.lwjgl.opengl.GL15
+import org.lwjgl.opengl.GL21
 import org.lwjgl.opengl.GL30
 import org.lwjgl.system.MemoryUtil
 import java.nio.ByteBuffer
@@ -40,6 +42,7 @@ internal class DesktopMpvRenderer(
     private class FrameSlot(
         val width: Int,
         val height: Int,
+        val info: ImageInfo,
         val bytes: ByteArray,
         val bitmap: Bitmap,
         val imageBitmap: ImageBitmap,
@@ -111,7 +114,12 @@ internal class DesktopMpvRenderer(
         var texId = 0
         var fboW = 0
         var fboH = 0
-        var pixelBuffer: ByteBuffer? = null
+        val pboIds = IntArray(2)
+        var pboIndex = 0
+        var pboPrimed = false
+        var fboStruct: MpvOpenGlFbo? = null
+        var flipY: IntByReference? = null
+        var glRenderParams: Pointer? = null
         var renderCtx: Pointer? = null
         var isOpenGl = false
 
@@ -168,6 +176,11 @@ internal class DesktopMpvRenderer(
 
                 if (isOpenGl) {
                     if (w != fboW || h != fboH || fboId == 0) {
+                        if (pboIds[0] != 0 || pboIds[1] != 0) {
+                            GL15.glDeleteBuffers(pboIds)
+                            pboIds[0] = 0
+                            pboIds[1] = 0
+                        }
                         if (fboId != 0) GL30.glDeleteFramebuffers(fboId)
                         if (texId != 0) GL11.glDeleteTextures(texId)
 
@@ -198,37 +211,62 @@ internal class DesktopMpvRenderer(
                         )
                         GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, 0)
 
+                        GL15.glGenBuffers(pboIds)
+                        val pboByteSize = w.toLong() * h.toLong() * 4L
+                        for (id in pboIds) {
+                            GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, id)
+                            GL15.glBufferData(GL21.GL_PIXEL_PACK_BUFFER, pboByteSize, GL15.GL_STREAM_READ)
+                        }
+                        GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, 0)
+                        pboIndex = 0
+                        pboPrimed = false
+
                         fboW = w
                         fboH = h
-                        pixelBuffer = BufferUtils.createByteBuffer(w * h * 4)
+
+                        val nextFboStruct = MpvOpenGlFbo().apply {
+                            fbo = fboId
+                            this.w = w
+                            this.h = h
+                            internal_format = GL11.GL_RGBA8
+                            write()
+                        }
+                        val nextFlipY = IntByReference(0)
+                        fboStruct = nextFboStruct
+                        flipY = nextFlipY
+                        glRenderParams = LibMpv.buildParamArray(
+                            listOf(
+                                LibMpv.MPV_RENDER_PARAM_OPENGL_FBO to nextFboStruct.pointer,
+                                LibMpv.MPV_RENDER_PARAM_FLIP_Y to nextFlipY.pointer,
+                            ),
+                        )
                     }
 
-                    val fboStruct = MpvOpenGlFbo().apply {
-                        fbo = fboId
-                        this.w = w
-                        this.h = h
-                        internal_format = GL11.GL_RGBA8
-                        write()
-                    }
-                    val flipY = IntByReference(0)
-                    val renderParams = LibMpv.buildParamArray(
-                        listOf(
-                            LibMpv.MPV_RENDER_PARAM_OPENGL_FBO to fboStruct.pointer,
-                            LibMpv.MPV_RENDER_PARAM_FLIP_Y to flipY.pointer,
-                        ),
-                    )
-
-                    val rc = LibMpv.native().mpv_render_context_render(renderCtx, renderParams)
+                    val params = glRenderParams ?: continue
+                    val rc = LibMpv.native().mpv_render_context_render(renderCtx, params)
                     if (rc >= 0) {
-                        val buf = pixelBuffer ?: continue
-                        val slot = acquireSlot(w, h)
-                        buf.clear()
+                        GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, pboIds[pboIndex])
                         GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, fboId)
-                        GL11.glReadPixels(0, 0, w, h, GL12.GL_BGRA, GL11.GL_UNSIGNED_BYTE, buf)
+                        GL11.glReadPixels(0, 0, w, h, GL12.GL_BGRA, GL11.GL_UNSIGNED_BYTE, 0L)
                         GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, 0)
-                        buf.rewind()
-                        buf.get(slot.bytes)
-                        publishSlot(slot)
+
+                        val readIdx = if (pboPrimed) 1 - pboIndex else pboIndex
+                        if (readIdx != pboIndex) {
+                            GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, pboIds[readIdx])
+                        }
+                        val mapped = GL15.glMapBuffer(GL21.GL_PIXEL_PACK_BUFFER, GL15.GL_READ_ONLY)
+                        if (mapped != null) {
+                            val slot = acquireSlot(w, h)
+                            mapped.rewind()
+                            mapped.get(slot.bytes)
+                            GL15.glUnmapBuffer(GL21.GL_PIXEL_PACK_BUFFER)
+                            GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, 0)
+                            publishSlot(slot)
+                        } else {
+                            GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, 0)
+                        }
+                        pboPrimed = true
+                        pboIndex = 1 - pboIndex
                     }
                 } else {
                     val requiredSize = w.toLong() * h.toLong() * 4L
@@ -262,7 +300,9 @@ internal class DesktopMpvRenderer(
             }
         } finally {
             _frameBitmap.value = null
-            pixelBuffer = null
+            fboStruct = null
+            flipY = null
+            glRenderParams = null
             releaseAllSlots()
             renderCtx?.let { ctx ->
                 runCatching {
@@ -272,6 +312,7 @@ internal class DesktopMpvRenderer(
             }
             if (isOpenGl) {
                 runCatching {
+                    if (pboIds[0] != 0 || pboIds[1] != 0) GL15.glDeleteBuffers(pboIds)
                     if (fboId != 0) GL30.glDeleteFramebuffers(fboId)
                     if (texId != 0) GL11.glDeleteTextures(texId)
                 }
@@ -356,6 +397,7 @@ internal class DesktopMpvRenderer(
         val created = FrameSlot(
             width = width,
             height = height,
+            info = info,
             bytes = bytes,
             bitmap = bitmap,
             imageBitmap = bitmap.asComposeImageBitmap(),
@@ -365,8 +407,7 @@ internal class DesktopMpvRenderer(
     }
 
     private fun publishSlot(slot: FrameSlot) {
-        val info = ImageInfo(slot.width, slot.height, ColorType.BGRA_8888, ColorAlphaType.OPAQUE)
-        slot.bitmap.installPixels(info, slot.bytes, slot.width * 4)
+        slot.bitmap.installPixels(slot.info, slot.bytes, slot.width * 4)
         _frameBitmap.value = DesktopVideoFrame(
             bitmap = slot.imageBitmap,
             width = slot.width,

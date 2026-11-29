@@ -5,30 +5,41 @@ import androidx.compose.ui.graphics.asComposeImageBitmap
 import coil3.Image
 import coil3.toBitmap
 import org.jetbrains.skia.Bitmap
-import org.jetbrains.skia.ColorAlphaType
-import org.jetbrains.skia.ColorType
-import org.jetbrains.skia.ImageInfo
+import org.jetbrains.skia.FilterTileMode
+import org.jetbrains.skia.Image as SkiaImage
+import org.jetbrains.skia.ImageFilter
+import org.jetbrains.skia.Paint
+import org.jetbrains.skia.Rect
+import org.jetbrains.skia.SamplingMode
+import org.jetbrains.skia.Surface
 
 internal actual fun prepareArtworkBackdrop(image: Image): ImageBitmap {
     val source = image.toBitmap()
-    val info = ImageInfo(source.width, source.height, ColorType.RGBA_8888, ColorAlphaType.UNPREMUL)
-    val bytes = requireNotNull(source.readPixels(info, source.width * 4))
-    val pixels = IntArray(source.width * source.height) { index ->
-        val offset = index * 4
-        ((bytes[offset + 3].toInt() and 255) shl 24) or
-            ((bytes[offset].toInt() and 255) shl 16) or
-            ((bytes[offset + 1].toInt() and 255) shl 8) or
-            (bytes[offset + 2].toInt() and 255)
+    val dstW = (source.width / 4).coerceAtLeast(1)
+    val dstH = (source.height / 4).coerceAtLeast(1)
+    val surface = Surface.makeRasterN32Premul(dstW, dstH)
+    val skiaImage = SkiaImage.makeFromBitmap(source)
+    val paint = Paint().apply {
+        imageFilter = ImageFilter.makeBlur(12f, 12f, FilterTileMode.CLAMP)
     }
-    blurBackdropPixels(pixels, source.width, source.height)
-    pixels.forEachIndexed { index, pixel ->
-        val offset = index * 4
-        bytes[offset] = (pixel ushr 16).toByte()
-        bytes[offset + 1] = (pixel ushr 8).toByte()
-        bytes[offset + 2] = pixel.toByte()
-        bytes[offset + 3] = (pixel ushr 24).toByte()
+    try {
+        surface.canvas.drawImageRect(
+            image = skiaImage,
+            src = Rect.makeWH(source.width.toFloat(), source.height.toFloat()),
+            dst = Rect.makeWH(dstW.toFloat(), dstH.toFloat()),
+            samplingMode = SamplingMode.LINEAR,
+            paint = paint,
+            strict = true,
+        )
+        val snapshot = surface.makeImageSnapshot()
+        try {
+            return Bitmap.makeFromImage(snapshot).asComposeImageBitmap()
+        } finally {
+            snapshot.close()
+        }
+    } finally {
+        paint.close()
+        skiaImage.close()
+        surface.close()
     }
-    return Bitmap().apply {
-        check(installPixels(info, bytes, source.width * 4))
-    }.asComposeImageBitmap()
 }

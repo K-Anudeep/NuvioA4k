@@ -7,8 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -660,14 +660,21 @@ actual fun PlatformPlayerSurface(
 
     // Snapshot polling loop.
     LaunchedEffect(mpvHandle) {
+        var lastSnapshot: PlayerPlaybackSnapshot? = null
         while (isActive) {
             val snapshot = withContext(Dispatchers.IO) { controller.readSnapshot() }
-            latestOnSnapshot(snapshot)
-            delay(250L)
+            if (snapshot != lastSnapshot) {
+                lastSnapshot = snapshot
+                latestOnSnapshot(snapshot)
+            }
+            delay(if (snapshot.isPlaying || snapshot.isLoading) 250L else 500L)
         }
     }
 
-    val frame by renderer.frameBitmap.collectAsState()
+    val frameState = remember(renderer) { mutableStateOf<DesktopVideoFrame?>(null) }
+    LaunchedEffect(renderer) {
+        renderer.frameBitmap.collect { frameState.value = it }
+    }
 
     Box(
         modifier = modifier
@@ -682,7 +689,7 @@ actual fun PlatformPlayerSurface(
         contentAlignment = Alignment.Center,
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val currentFrame = frame ?: return@Canvas
+            val currentFrame = frameState.value ?: return@Canvas
             @Suppress("UNUSED_VARIABLE")
             val frameTick = currentFrame.frameId
             val srcW = currentFrame.width.toFloat()

@@ -39,7 +39,7 @@ private val desktopImageHttpClient: HttpClient by lazy {
 
 internal fun upgradeTmdbArtworkUrl(url: String): String {
     if (url.contains("image.tmdb.org/t/p/")) {
-        return url.replace("/t/p/w300/", "/t/p/w780/")
+        return url.replace("/t/p/w300/", "/t/p/w500/")
     }
     if (url.contains("metahub.space/")) {
         return url

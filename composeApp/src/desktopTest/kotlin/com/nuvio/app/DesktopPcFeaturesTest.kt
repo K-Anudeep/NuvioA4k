@@ -132,7 +132,7 @@ class DesktopPcFeaturesTest {
             upgradeTmdbArtworkUrl("https://image.tmdb.org/t/p/w500/abc.jpg"),
         )
         assertEquals(
-            "https://image.tmdb.org/t/p/w780/xyz.jpg",
+            "https://image.tmdb.org/t/p/w500/xyz.jpg",
             upgradeTmdbArtworkUrl("https://image.tmdb.org/t/p/w300/xyz.jpg"),
         )
         assertEquals(
@@ -215,11 +215,11 @@ class DesktopPcFeaturesTest {
 
     @Test
     fun appVersionConfigExposesBothDesktopAndOriginalMobileVersions() {
-        assertEquals("1.0.3", AppVersionConfig.DESKTOP_VERSION_NAME)
+        assertEquals("1.0.4", AppVersionConfig.DESKTOP_VERSION_NAME)
         assertTrue(AppVersionConfig.VERSION_NAME.isNotBlank())
         assertTrue(AppVersionConfig.VERSION_CODE > 0)
-        assertTrue(VersionUtils.isRemoteNewer("v1.0.4", AppVersionConfig.DESKTOP_VERSION_NAME))
-        assertFalse(VersionUtils.isRemoteNewer("v1.0.3", AppVersionConfig.DESKTOP_VERSION_NAME))
+        assertTrue(VersionUtils.isRemoteNewer("v1.0.5", AppVersionConfig.DESKTOP_VERSION_NAME))
+        assertFalse(VersionUtils.isRemoteNewer("v1.0.4", AppVersionConfig.DESKTOP_VERSION_NAME))
     }
 
     @Test

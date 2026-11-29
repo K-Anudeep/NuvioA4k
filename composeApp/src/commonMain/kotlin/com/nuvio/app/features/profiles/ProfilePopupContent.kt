@@ -60,6 +60,7 @@ import com.nuvio.app.core.ui.nuvio
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
+import com.nuvio.app.isDesktop
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -109,7 +110,7 @@ internal fun ProfilePopupContent(
                     .shadow(12.dp, shape)
                     .clip(shape)
                     .then(
-                        if (hazeState != null) {
+                        if (!isDesktop && hazeState != null) {
                             Modifier.hazeEffect(hazeState) {
                                 blurRadius = 24.dp
                                 backgroundColor = Color(0xFF1C1C1E)

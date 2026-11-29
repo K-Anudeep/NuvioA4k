@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeEffect
+import com.nuvio.app.isDesktop
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
@@ -145,7 +146,7 @@ fun NuvioNavigationBar(
             .fillMaxWidth()
             .clip(RoundedCornerShape(NuvioTokens.Radius.full))
             .then(
-                if (hazeState != null) {
+                if (!isDesktop && hazeState != null) {
                     Modifier.hazeEffect(state = hazeState) {
                         blurRadius = 24.dp
                     }
@@ -153,7 +154,7 @@ fun NuvioNavigationBar(
                     Modifier
                 },
             )
-            .background(Color(0xFF1C1C1E).copy(alpha = if (hazeState != null) 0.55f else 0.82f))
+            .background(Color(0xFF1C1C1E).copy(alpha = if (!isDesktop && hazeState != null) 0.55f else 0.82f))
 
         Box(modifier = pillModifier) {
             Row(
