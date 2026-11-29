@@ -45,7 +45,7 @@ if not exist "%ROOT%\release" mkdir "%ROOT%\release"
 "%JAVA_HOME%\bin\jpackage.exe" ^
     --type app-image ^
     --name NuvioA4k ^
-    --app-version 1.0.1 ^
+    --app-version 1.0.2 ^
     --vendor "NuvioA4k - Windows" ^
     --description "NuvioA4k - Windows (NuvioMobile port with Anime4K v4.0.1 and WASAPI Passthrough)" ^
     --icon "%ROOT%\desktop-assets\icons\nuvio.ico" ^

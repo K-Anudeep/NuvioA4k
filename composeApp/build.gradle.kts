@@ -223,7 +223,7 @@ val releaseAppVersionName = providers.gradleProperty("nuvio.app.versionName").or
 val releaseAppVersionCode = providers.gradleProperty("nuvio.app.versionCode").orNull?.toIntOrNull()
     ?: 162
 val desktopAppVersionName = providers.gradleProperty("nuvio.desktop.versionName").orNull
-    ?: "1.0.1"
+    ?: "1.0.2"
 
 val generatedRuntimeConfigDir = layout.buildDirectory.dir("generated/runtime-config/kotlin")
 val runtimeLocalProperties = Properties().apply {
