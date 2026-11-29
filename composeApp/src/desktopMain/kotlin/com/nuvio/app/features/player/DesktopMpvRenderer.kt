@@ -52,7 +52,7 @@ internal class DesktopMpvRenderer(
     val frameBitmap: StateFlow<DesktopVideoFrame?> = _frameBitmap.asStateFlow()
 
     private val slotsLock = Any()
-    private val frameSlots = arrayOfNulls<FrameSlot>(2)
+    private val frameSlots = arrayOfNulls<FrameSlot>(3)
     private var slotIndex = 0
     private var frameCounter = 0L
 
@@ -119,7 +119,7 @@ internal class DesktopMpvRenderer(
         var pboPrimed = false
         var fboStruct: MpvOpenGlFbo? = null
         var flipY: IntByReference? = null
-        var glRenderParams: Pointer? = null
+        var glRenderParams: MpvRenderParamArray? = null
         var renderCtx: Pointer? = null
         var isOpenGl = false
 
@@ -243,10 +243,14 @@ internal class DesktopMpvRenderer(
                     }
 
                     val params = glRenderParams ?: continue
-                    val rc = LibMpv.native().mpv_render_context_render(renderCtx, params)
+                    val rc = LibMpv.native().mpv_render_context_render(renderCtx, params.pointer)
                     if (rc >= 0) {
                         GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, pboIds[pboIndex])
                         GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, fboId)
+                        GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT, 4)
+                        GL11.glPixelStorei(GL11.GL_PACK_ROW_LENGTH, 0)
+                        GL11.glPixelStorei(GL11.GL_PACK_SKIP_ROWS, 0)
+                        GL11.glPixelStorei(GL11.GL_PACK_SKIP_PIXELS, 0)
                         GL11.glReadPixels(0, 0, w, h, GL12.GL_BGRA, GL11.GL_UNSIGNED_BYTE, 0L)
                         GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, 0)
 
@@ -290,7 +294,7 @@ internal class DesktopMpvRenderer(
                             LibMpv.MPV_RENDER_PARAM_SW_POINTER to swMemory,
                         ),
                     )
-                    val rc = LibMpv.native().mpv_render_context_render(renderCtx, renderParams)
+                    val rc = LibMpv.native().mpv_render_context_render(renderCtx, renderParams.pointer)
                     if (rc >= 0) {
                         val slot = acquireSlot(w, h)
                         swMemory.read(0L, slot.bytes, 0, slot.bytes.size)
@@ -365,7 +369,7 @@ internal class DesktopMpvRenderer(
             ),
         )
         val outPtr = PointerByReference()
-        val rc = LibMpv.native().mpv_render_context_create(outPtr, mpvHandle, params)
+        val rc = LibMpv.native().mpv_render_context_create(outPtr, mpvHandle, params.pointer)
         if (rc < 0) null else outPtr.value
     }.getOrNull()
 
@@ -377,7 +381,7 @@ internal class DesktopMpvRenderer(
             ),
         )
         val outPtr = PointerByReference()
-        val rc = LibMpv.native().mpv_render_context_create(outPtr, mpvHandle, params)
+        val rc = LibMpv.native().mpv_render_context_create(outPtr, mpvHandle, params.pointer)
         if (rc < 0) null else outPtr.value
     }.getOrNull()
 

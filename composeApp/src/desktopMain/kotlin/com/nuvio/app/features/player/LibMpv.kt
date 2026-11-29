@@ -45,6 +45,12 @@ internal open class MpvRenderParam : Structure() {
     @JvmField var data: Pointer? = null
 }
 
+internal class MpvRenderParamArray(
+    val pointer: Pointer,
+    @Suppress("unused")
+    private val backing: Array<MpvRenderParam>,
+)
+
 @Structure.FieldOrder("get_proc_address", "get_proc_address_ctx")
 internal open class MpvOpenGlInitParams : Structure() {
     @JvmField var get_proc_address: MpvGetProcAddressFn? = null
@@ -147,7 +153,7 @@ internal object LibMpv {
     fun errorString(code: Int): String =
         runCatching { native().mpv_error_string(code) }.getOrDefault("mpv error $code")
 
-    fun buildParamArray(entries: List<Pair<Int, Pointer?>>): Pointer {
+    fun buildParamArray(entries: List<Pair<Int, Pointer?>>): MpvRenderParamArray {
         val base = MpvRenderParam()
         @Suppress("UNCHECKED_CAST")
         val arr = base.toArray(entries.size + 1) as Array<MpvRenderParam>
@@ -159,7 +165,7 @@ internal object LibMpv {
         arr[entries.size].type = MPV_RENDER_PARAM_INVALID
         arr[entries.size].data = null
         arr[entries.size].write()
-        return arr[0].pointer
+        return MpvRenderParamArray(arr[0].pointer, arr)
     }
 
     fun allocUtf8String(value: String): Memory {
@@ -169,6 +175,4 @@ internal object LibMpv {
             setByte(bytes.size.toLong(), 0)
         }
     }
-
-    fun allocInt(value: Int): Pointer = IntByReference(value).pointer
 }

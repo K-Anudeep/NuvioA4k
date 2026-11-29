@@ -17,12 +17,16 @@ import com.nuvio.app.features.player.DesktopAnime4kPreset
 import com.nuvio.app.features.player.DesktopAnime4kState
 import com.nuvio.app.features.player.DesktopAudioPassthrough
 import com.nuvio.app.features.player.DesktopAudioPassthroughSettings
+import com.nuvio.app.features.player.LibMpv
+import com.nuvio.app.features.player.MpvOpenGlFbo
+import com.nuvio.app.features.player.MpvRenderParam
 import com.nuvio.app.features.player.ScreenAwakeRefCounter
 import com.nuvio.app.features.player.SubtitleStyleState
 import com.nuvio.app.features.player.isRealPointerMovement
 import com.nuvio.app.features.updater.AppUpdaterRepository
 import com.nuvio.app.features.updater.UpdateChannel
 import com.nuvio.app.features.updater.VersionUtils
+import com.sun.jna.ptr.IntByReference
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -215,11 +219,11 @@ class DesktopPcFeaturesTest {
 
     @Test
     fun appVersionConfigExposesBothDesktopAndOriginalMobileVersions() {
-        assertEquals("1.0.4", AppVersionConfig.DESKTOP_VERSION_NAME)
+        assertEquals("1.0.5", AppVersionConfig.DESKTOP_VERSION_NAME)
         assertTrue(AppVersionConfig.VERSION_NAME.isNotBlank())
         assertTrue(AppVersionConfig.VERSION_CODE > 0)
-        assertTrue(VersionUtils.isRemoteNewer("v1.0.5", AppVersionConfig.DESKTOP_VERSION_NAME))
-        assertFalse(VersionUtils.isRemoteNewer("v1.0.4", AppVersionConfig.DESKTOP_VERSION_NAME))
+        assertTrue(VersionUtils.isRemoteNewer("v1.0.6", AppVersionConfig.DESKTOP_VERSION_NAME))
+        assertFalse(VersionUtils.isRemoteNewer("v1.0.5", AppVersionConfig.DESKTOP_VERSION_NAME))
     }
 
     @Test
@@ -274,5 +278,34 @@ class DesktopPcFeaturesTest {
 
         counter.release()
         assertEquals(listOf(true, false), transitions)
+    }
+
+    @Test
+    fun mpvRenderParamArrayRetainsNativeMemoryAcrossGc() {
+        val fboStruct = MpvOpenGlFbo().apply {
+            fbo = 1
+            w = 1920
+            h = 1080
+            internal_format = 0x8058
+            write()
+        }
+        val flipY = IntByReference(0)
+        val params = LibMpv.buildParamArray(
+            listOf(
+                LibMpv.MPV_RENDER_PARAM_OPENGL_FBO to fboStruct.pointer,
+                LibMpv.MPV_RENDER_PARAM_FLIP_Y to flipY.pointer,
+            ),
+        )
+
+        repeat(3) {
+            System.gc()
+            Thread.sleep(20)
+        }
+
+        val stride = MpvRenderParam().size().toLong()
+        assertEquals(LibMpv.MPV_RENDER_PARAM_OPENGL_FBO, params.pointer.getInt(0L))
+        assertEquals(LibMpv.MPV_RENDER_PARAM_FLIP_Y, params.pointer.getInt(stride))
+        assertEquals(LibMpv.MPV_RENDER_PARAM_INVALID, params.pointer.getInt(stride * 2L))
+        assertEquals(0, flipY.value)
     }
 }
