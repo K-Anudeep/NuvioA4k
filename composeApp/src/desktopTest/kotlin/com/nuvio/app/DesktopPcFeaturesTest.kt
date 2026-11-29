@@ -17,6 +17,7 @@ import com.nuvio.app.features.player.DesktopAnime4kPreset
 import com.nuvio.app.features.player.DesktopAnime4kState
 import com.nuvio.app.features.player.DesktopAudioPassthrough
 import com.nuvio.app.features.player.DesktopAudioPassthroughSettings
+import com.nuvio.app.features.player.ScreenAwakeRefCounter
 import com.nuvio.app.features.player.SubtitleStyleState
 import com.nuvio.app.features.player.isRealPointerMovement
 import com.nuvio.app.features.updater.AppUpdaterRepository
@@ -251,5 +252,27 @@ class DesktopPcFeaturesTest {
     @Test
     fun defaultSubtitleBottomOffsetIsZero() {
         assertEquals(0, SubtitleStyleState.DEFAULT.bottomOffset)
+    }
+
+    @Test
+    fun screenAwakeRefCounterBalancesAcquireAndRelease() {
+        val transitions = mutableListOf<Boolean>()
+        val counter = ScreenAwakeRefCounter { transitions += it }
+
+        counter.release()
+        assertTrue(transitions.isEmpty())
+
+        counter.acquire()
+        counter.acquire()
+        assertEquals(listOf(true), transitions)
+
+        counter.release()
+        assertEquals(listOf(true), transitions)
+
+        counter.release()
+        assertEquals(listOf(true, false), transitions)
+
+        counter.release()
+        assertEquals(listOf(true, false), transitions)
     }
 }

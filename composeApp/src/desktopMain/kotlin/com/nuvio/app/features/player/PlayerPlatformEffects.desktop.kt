@@ -3,6 +3,7 @@ package com.nuvio.app.features.player
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -38,7 +39,16 @@ actual fun HidePlayerSystemBars() {
 
 @Composable
 actual fun EnterImmersivePlayerMode(keepScreenAwake: Boolean) {
-    // No mobile immersive mode on desktop.
+    DisposableEffect(keepScreenAwake) {
+        if (keepScreenAwake) {
+            DesktopScreenAwake.acquire()
+        }
+        onDispose {
+            if (keepScreenAwake) {
+                DesktopScreenAwake.release()
+            }
+        }
+    }
 }
 
 @Composable
