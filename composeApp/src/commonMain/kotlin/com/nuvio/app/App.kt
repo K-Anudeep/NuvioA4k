@@ -3,7 +3,6 @@ package com.nuvio.app
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.ImageLoader
 import coil3.annotation.ExperimentalCoilApi
@@ -28,7 +27,6 @@ fun disposeRoute(route: AppRoute) {
 
 @OptIn(ExperimentalCoilApi::class)
 @Composable
-@Preview
 fun App(
     initialTab: AppScreenTab = AppScreenTab.Home,
     initialRoute: AppRoute = TabsRoute,

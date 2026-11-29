@@ -20,12 +20,18 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
     @get:InputFile
     abstract val localPropertiesFile: RegularFileProperty
 
+    @get:InputFile
+    abstract val versionPropertiesFile: RegularFileProperty
+
+    @get:Optional
     @get:Input
     abstract val appVersionName: Property<String>
 
+    @get:Optional
     @get:Input
     abstract val appVersionCode: Property<Int>
 
+    @get:Optional
     @get:Input
     abstract val desktopVersionName: Property<String>
 
@@ -51,6 +57,15 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
     fun generate() {
         val props = Properties()
         localPropertiesFile.asFile.orNull?.takeIf { it.exists() }?.inputStream()?.use { props.load(it) }
+
+        val versionProps = Properties()
+        versionPropertiesFile.get().asFile.inputStream().use { versionProps.load(it) }
+        val resolvedAppVersionName = appVersionName.orNull
+            ?: versionProps.getProperty("app.versionName", "1.1.0-beta.4").trim()
+        val resolvedAppVersionCode = appVersionCode.orNull
+            ?: versionProps.getProperty("app.versionCode", "162").trim().toInt()
+        val resolvedDesktopVersionName = desktopVersionName.orNull
+            ?: versionProps.getProperty("desktop.versionName", "1.0.0").trim()
 
         val outDir = outputDir.get().asFile
         outDir.resolve("com/nuvio/app/core/network").apply {
@@ -185,9 +200,9 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
                 |package com.nuvio.app.core.build
                 |
                 |object AppVersionConfig {
-                |    const val VERSION_NAME = "${appVersionName.get()}"
-                |    const val VERSION_CODE = ${appVersionCode.get()}
-                |    const val DESKTOP_VERSION_NAME = "${desktopVersionName.get()}"
+                |    const val VERSION_NAME = "$resolvedAppVersionName"
+                |    const val VERSION_CODE = $resolvedAppVersionCode
+                |    const val DESKTOP_VERSION_NAME = "$resolvedDesktopVersionName"
                 |}
                 """.trimMargin()
             )
@@ -218,13 +233,6 @@ plugins {
     alias(libs.plugins.kotlinxSerialization)
 }
 
-val releaseAppVersionName = providers.gradleProperty("nuvio.app.versionName").orNull
-    ?: "1.1.0-beta.4"
-val releaseAppVersionCode = providers.gradleProperty("nuvio.app.versionCode").orNull?.toIntOrNull()
-    ?: 162
-val desktopAppVersionName = providers.gradleProperty("nuvio.desktop.versionName").orNull
-    ?: "1.0.3"
-
 val generatedRuntimeConfigDir = layout.buildDirectory.dir("generated/runtime-config/kotlin")
 val runtimeLocalProperties = Properties().apply {
     val file = rootProject.file("local.properties")
@@ -244,9 +252,10 @@ val generateRuntimeConfigs = tasks.register<GenerateRuntimeConfigsTask>("generat
     if (localProps.asFile.exists()) {
         localPropertiesFile.set(localProps)
     }
-    appVersionName.set(releaseAppVersionName)
-    appVersionCode.set(releaseAppVersionCode)
-    desktopVersionName.set(desktopAppVersionName)
+    versionPropertiesFile.set(rootProject.layout.projectDirectory.file("version.properties"))
+    appVersionName.set(providers.gradleProperty("nuvio.app.versionName"))
+    appVersionCode.set(providers.gradleProperty("nuvio.app.versionCode").map { it.toInt() })
+    desktopVersionName.set(providers.gradleProperty("nuvio.desktop.versionName"))
     supabaseUrl.set(runtimeConfigValue("NUVIO_SUPABASE_URL"))
     supabaseAnonKey.set(runtimeConfigValue("NUVIO_SUPABASE_ANON_KEY"))
     supabaseFallbackUrl.set(runtimeConfigValue("NUVIO_SUPABASE_FALLBACK_URL"))
@@ -290,7 +299,6 @@ kotlin {
                 implementation(compose.materialIconsExtended)
                 implementation(libs.compose.ui)
                 implementation(libs.compose.components.resources)
-                implementation(libs.compose.uiToolingPreview)
                 implementation(libs.androidx.lifecycle.viewmodelCompose)
                 implementation(libs.androidx.lifecycle.runtimeCompose)
                 implementation(libs.androidx.savedstate)
@@ -350,6 +358,7 @@ compose.desktop {
             "-XX:+UseG1GC",
             "-XX:MaxGCPauseMillis=10",
             "-XX:G1PeriodicGCInterval=15000",
+            "-XX:+G1PeriodicGCInvokesConcurrent",
             "-XX:MinHeapFreeRatio=15",
             "-XX:MaxHeapFreeRatio=35",
             "-XX:+UseStringDeduplication",
@@ -360,7 +369,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe)
             packageName = "NuvioA4k"
-            packageVersion = desktopAppVersionName
+            packageVersion = providers.gradleProperty("nuvio.desktop.versionName").orNull ?: "1.0.0"
         }
     }
 }
