@@ -32,3 +32,13 @@ internal fun buildDesktopBackdropImageRequest(
         .size(Size(1920, 1080))
         .scale(Scale.FILL)
         .build()
+
+internal fun buildDesktopLogoImageRequest(
+    context: PlatformContext,
+    url: String,
+): ImageRequest =
+    ImageRequest.Builder(context)
+        .data(upgradeBackdropUrlForDesktop(url))
+        .size(Size(1280, 512))
+        .scale(Scale.FIT)
+        .build()

@@ -52,6 +52,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -70,6 +71,7 @@ import com.nuvio.app.core.ui.NuvioCardDepthSurface
 import com.nuvio.app.core.ui.NuvioProgressBar
 import com.nuvio.app.core.ui.backdropControlColor
 import com.nuvio.app.core.ui.nuvioCardDepth
+import com.nuvio.app.core.ui.platformContextClickable
 import com.nuvio.app.core.ui.nuvioHorizontalScrollBleed
 import com.nuvio.app.core.ui.posterCardClickable
 import com.nuvio.app.features.details.MetaDetails
@@ -528,9 +530,9 @@ private fun SeasonTextChipScrollRow(
                             Color.Transparent
                         },
                     )
-                    .combinedClickable(
+                    .platformContextClickable(
                         onClick = { onSelect(season) },
-                        onLongClick = onLongPress?.let { handler -> { handler(season) } },
+                        onContextClick = onLongPress?.let { handler -> { handler(season) } },
                     )
                     .padding(
                         horizontal = sizing.seasonChipHorizontalPadding,
@@ -630,9 +632,9 @@ private fun SeasonPosterButton(
     Column(
         modifier = Modifier
             .width(sizing.seasonPosterWidth)
-            .combinedClickable(
+            .platformContextClickable(
                 onClick = onClick,
-                onLongClick = onLongClick,
+                onContextClick = onLongClick,
             ),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -658,6 +660,7 @@ private fun SeasonPosterButton(
                     contentDescription = label,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,
+                    filterQuality = FilterQuality.High,
                 )
             } else {
                 Box(
@@ -836,6 +839,7 @@ private fun EpisodeHorizontalCard(
                     .fillMaxSize()
                     .then(if (shouldBlurArtwork) Modifier.blur(18.dp) else Modifier),
                 contentScale = ContentScale.Crop,
+                filterQuality = FilterQuality.High,
             )
         }
 
@@ -1204,10 +1208,10 @@ private fun EpisodeListCard(
                 color = Color.White.copy(alpha = 0.1f),
                 shape = cardShape,
             )
-            .combinedClickable(
+            .platformContextClickable(
                 enabled = onClick != null || onLongPress != null,
                 onClick = { onClick?.invoke() },
-                onLongClick = onLongPress,
+                onContextClick = onLongPress,
             ),
     ) {
         Row(
@@ -1230,6 +1234,7 @@ private fun EpisodeListCard(
                             .fillMaxSize()
                             .then(if (shouldBlurArtwork) Modifier.blur(18.dp) else Modifier),
                         contentScale = ContentScale.Crop,
+                        filterQuality = FilterQuality.High,
                     )
                 } else {
                     Box(

@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.ui.AppIconResource
 import com.nuvio.app.core.ui.appIconPainter
+import com.nuvio.app.core.ui.platformContextClickable
 import com.nuvio.app.core.ui.backdropControlColor
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_play
@@ -116,12 +117,12 @@ fun DetailActionButtons(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .combinedClickable(
+                        .platformContextClickable(
                             enabled = playEnabled,
                             onClick = {
                                 onPlayClick()
                             },
-                            onLongClick = onPlayLongClick,
+                            onContextClick = onPlayLongClick,
                             role = Role.Button,
                         )
                         .height(buttonHeight),
@@ -329,9 +330,9 @@ private fun DetailIconAction(
         Box(
             modifier = Modifier
                 .size(size)
-                .combinedClickable(
+                .platformContextClickable(
                     onClick = onClick,
-                    onLongClick = onLongClick,
+                    onContextClick = onLongClick,
                     role = Role.Button,
                 ),
             contentAlignment = Alignment.Center,

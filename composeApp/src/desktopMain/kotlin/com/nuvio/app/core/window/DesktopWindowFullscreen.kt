@@ -189,6 +189,9 @@ internal object DesktopAppFullscreen {
             SWP_NOZORDER or SWP_NOOWNERZORDER or SWP_FRAMECHANGED or SWP_SHOWWINDOW,
         )
         _isFullscreen.value = true
+        window.invalidate()
+        window.validate()
+        window.repaint()
     }
 
     private fun exitFullscreenOnEdt() {
@@ -226,6 +229,9 @@ internal object DesktopAppFullscreen {
         )
         savedWindowState = null
         _isFullscreen.value = false
+        window.invalidate()
+        window.validate()
+        window.repaint()
     }
 
     private fun runOnEdt(block: () -> Unit) {

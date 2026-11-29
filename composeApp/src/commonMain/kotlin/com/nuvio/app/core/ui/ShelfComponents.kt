@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
@@ -186,6 +187,7 @@ fun NuvioPosterCard(
                     contentDescription = title,
                     modifier = Modifier.matchParentSize(),
                     contentScale = ContentScale.Crop,
+                    filterQuality = FilterQuality.High,
                 )
             } else {
                 Text(
@@ -229,6 +231,7 @@ fun NuvioPosterCard(
                                 .height(catalogLogoOverlaySize.height),
                             contentScale = ContentScale.Fit,
                             alignment = Alignment.CenterStart,
+                            filterQuality = FilterQuality.High,
                         )
                     } else {
                         Text(

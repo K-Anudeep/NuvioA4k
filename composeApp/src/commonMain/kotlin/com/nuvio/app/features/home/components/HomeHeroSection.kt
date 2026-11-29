@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import com.nuvio.app.core.ui.buildDesktopBackdropImageRequest
+import com.nuvio.app.core.ui.buildDesktopLogoImageRequest
 import com.nuvio.app.core.ui.focusedAlignment
 import com.nuvio.app.core.ui.rememberBackdropFocusState
 import com.nuvio.app.core.ui.revealAlpha
@@ -337,10 +338,16 @@ fun HomeHeroSection(
                         visiblePages.forEach { layer ->
                             val item = items[layer.itemIndex]
                             key(item.stableKey()) {
+                                val isSettledOnDesktop =
+                                    isDesktop && layer.offset == 0f && layer.visibility == 1f
                                 Box(
-                                    modifier = Modifier.graphicsLayer {
-                                        alpha = layer.visibility
-                                        translationX = -layer.offset * heroWidthPx * HERO_CONTENT_PARALLAX
+                                    modifier = if (isSettledOnDesktop) {
+                                        Modifier
+                                    } else {
+                                        Modifier.graphicsLayer {
+                                            alpha = layer.visibility
+                                            translationX = -layer.offset * heroWidthPx * HERO_CONTENT_PARALLAX
+                                        }
                                     },
                                 ) {
                                     HeroContentBlock(
@@ -475,9 +482,12 @@ private fun HeroContentBlock(
         horizontalAlignment = if (layout.isTablet) Alignment.Start else Alignment.CenterHorizontally,
     ) {
         if (logoUrl != null && !logoLoadError) {
-            val resolvedLogoUrl = if (isDesktop) upgradeBackdropUrlForDesktop(logoUrl) else logoUrl
+            val platformContext = LocalPlatformContext.current
+            val logoModel = remember(platformContext, logoUrl) {
+                if (isDesktop) buildDesktopLogoImageRequest(platformContext, logoUrl) else logoUrl
+            }
             AsyncImage(
-                model = resolvedLogoUrl,
+                model = logoModel,
                 contentDescription = item.name,
                 modifier = Modifier
                     .fillMaxWidth(layout.logoWidthFraction)

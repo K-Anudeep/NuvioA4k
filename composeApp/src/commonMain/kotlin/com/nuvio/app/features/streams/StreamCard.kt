@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.nuvio.app.core.ui.SkeletonBlock
+import com.nuvio.app.core.ui.platformContextClickable
 import com.nuvio.app.features.debrid.DebridProviders
 import com.nuvio.app.features.usenet.isLabelBadge
 
@@ -104,10 +105,10 @@ internal fun StreamCard(
                     Modifier
                 },
             )
-            .combinedClickable(
+            .platformContextClickable(
                 enabled = enabled,
                 onClick = onClick,
-                onLongClick = onLongClick,
+                onContextClick = onLongClick,
             )
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,

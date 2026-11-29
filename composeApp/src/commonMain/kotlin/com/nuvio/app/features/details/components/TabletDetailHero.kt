@@ -332,6 +332,7 @@ fun TabletDetailHero(
                         .height(120.dp),
                     alignment = Alignment.CenterStart,
                     contentScale = ContentScale.Fit,
+                    filterQuality = FilterQuality.High,
                     onError = { logoLoadError = true },
                 )
             } else {

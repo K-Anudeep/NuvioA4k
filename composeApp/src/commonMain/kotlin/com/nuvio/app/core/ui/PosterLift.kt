@@ -22,6 +22,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalGraphicsContext
 import androidx.compose.ui.unit.Dp
+import com.nuvio.app.isDesktop
 
 internal val LocalPosterClickAnchor = staticCompositionLocalOf<((PosterZoomAnchor) -> Unit)?> { null }
 
@@ -77,8 +78,12 @@ internal fun Modifier.posterCardClickable(
     val onPosterClickAnchor = LocalPosterClickAnchor.current
     val posterModifier = Modifier
         .drawWithContent {
-            source.layer.record { this@drawWithContent.drawContent() }
-            if (!source.isLifted) drawLayer(source.layer)
+            if (isDesktop && !source.isLifted) {
+                drawContent()
+            } else {
+                source.layer.record { this@drawWithContent.drawContent() }
+                if (!source.isLifted) drawLayer(source.layer)
+            }
         }
         .onGloballyPositioned { coordinates ->
             val position = coordinates.positionInRoot()
@@ -92,7 +97,7 @@ internal fun Modifier.posterCardClickable(
         .then(this)
     if (onClick == null && onLongClick == null) return posterModifier
     return posterModifier
-        .combinedClickable(
+        .platformContextClickable(
             interactionSource = null,
             indication = if (onPosterClickAnchor == null) LocalIndication.current else null,
             onClick = {
@@ -105,7 +110,7 @@ internal fun Modifier.posterCardClickable(
                     onClick()
                 }
             },
-            onLongClick = onLongClick?.let { longClick ->
+            onContextClick = onLongClick?.let { longClick ->
                 {
                     source.bounds?.let { cardBounds ->
                         PosterZoomAnchorHolder.stash(
