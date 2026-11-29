@@ -1,0 +1,82 @@
+@echo off
+setlocal EnableDelayedExpansion
+set "ROOT=%~dp0"
+set "ROOT=%ROOT:~0,-1%"
+set "JAVA_HOME=%ROOT%\.toolchain\jdk"
+set "GRADLE_USER_HOME=%ROOT%\.gradle-home"
+set "PATH=%JAVA_HOME%\bin;%PATH%"
+
+echo [1/5] Building and syncing desktop runtime JARs...
+call "%ROOT%\build.cmd"
+if errorlevel 1 exit /b %errorlevel%
+
+if not exist "%ROOT%\desktop-assets\icons\nuvio.ico" (
+    echo ERROR: Missing icon at "%ROOT%\desktop-assets\icons\nuvio.ico"
+    exit /b 1
+)
+if not exist "%ROOT%\desktop-assets\libmpv\libmpv-2.dll" (
+    echo ERROR: Missing libmpv-2.dll at "%ROOT%\desktop-assets\libmpv\libmpv-2.dll"
+    exit /b 1
+)
+if not exist "%ROOT%\desktop-assets\shaders\anime4k" (
+    echo ERROR: Missing Anime4K shaders at "%ROOT%\desktop-assets\shaders\anime4k"
+    exit /b 1
+)
+
+echo [2/5] Creating slimmed JRE runtime image with jlink...
+if exist "%ROOT%\build\portable-runtime" rmdir /s /q "%ROOT%\build\portable-runtime"
+if not exist "%ROOT%\build" mkdir "%ROOT%\build"
+"%JAVA_HOME%\bin\jlink.exe" ^
+    --add-modules java.base,java.desktop,java.logging,java.management,java.naming,java.net.http,java.prefs,java.sql,java.xml,jdk.crypto.ec,jdk.unsupported,jdk.zipfs,jdk.accessibility ^
+    --strip-debug ^
+    --no-man-pages ^
+    --no-header-files ^
+    --compress=zip-6 ^
+    --output "%ROOT%\build\portable-runtime"
+if errorlevel 1 exit /b %errorlevel%
+
+echo [3/5] Packaging portable Windows GUI app-image with jpackage...
+if exist "%ROOT%\release\Nuvio" rmdir /s /q "%ROOT%\release\Nuvio"
+if exist "%ROOT%\release\Nuvio-Portable-Windows-x64.zip" del /f /q "%ROOT%\release\Nuvio-Portable-Windows-x64.zip"
+if not exist "%ROOT%\release" mkdir "%ROOT%\release"
+
+"%JAVA_HOME%\bin\jpackage.exe" ^
+    --type app-image ^
+    --name Nuvio ^
+    --app-version 1.0.0 ^
+    --vendor "Nuvio Desktop" ^
+    --description "Nuvio Desktop for Windows with Anime4K and WASAPI Passthrough" ^
+    --icon "%ROOT%\desktop-assets\icons\nuvio.ico" ^
+    --input "%ROOT%\runtime-dist\lib" ^
+    --main-jar composeApp-desktop.jar ^
+    --main-class com.nuvio.app.MainKt ^
+    --runtime-image "%ROOT%\build\portable-runtime" ^
+    --dest "%ROOT%\release" ^
+    --java-options "-Xms64m" ^
+    --java-options "-Xmx512m" ^
+    --java-options "-XX:+UseG1GC" ^
+    --java-options "-XX:MaxGCPauseMillis=10" ^
+    --java-options "-XX:G1PeriodicGCInterval=15000" ^
+    --java-options "-XX:MinHeapFreeRatio=15" ^
+    --java-options "-XX:MaxHeapFreeRatio=35" ^
+    --java-options "-XX:+UseStringDeduplication" ^
+    --java-options "-Dskiko.vsync.enabled=true" ^
+    --java-options "--add-opens=java.desktop/java.awt=ALL-UNNAMED" ^
+    --java-options "--add-opens=java.desktop/sun.awt.windows=ALL-UNNAMED"
+if errorlevel 1 exit /b %errorlevel%
+
+echo [4/5] Copying desktop-assets (libmpv + Anime4K shaders + icon)...
+mkdir "%ROOT%\release\Nuvio\desktop-assets\libmpv"
+mkdir "%ROOT%\release\Nuvio\desktop-assets\shaders\anime4k"
+mkdir "%ROOT%\release\Nuvio\desktop-assets\icons"
+copy /y "%ROOT%\desktop-assets\libmpv\libmpv-2.dll" "%ROOT%\release\Nuvio\desktop-assets\libmpv\" >nul
+xcopy /y /q "%ROOT%\desktop-assets\shaders\anime4k\*" "%ROOT%\release\Nuvio\desktop-assets\shaders\anime4k\" >nul
+copy /y "%ROOT%\desktop-assets\icons\nuvio.ico" "%ROOT%\release\Nuvio\desktop-assets\icons\" >nul
+
+echo [5/5] Creating release\Nuvio-Portable-Windows-x64.zip...
+powershell -NoProfile -Command "Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::CreateFromDirectory('%ROOT%\release\Nuvio', '%ROOT%\release\Nuvio-Portable-Windows-x64.zip', [System.IO.Compression.CompressionLevel]::Optimal, $true)"
+if errorlevel 1 exit /b %errorlevel%
+
+echo DONE! Portable release created at:
+echo   - %ROOT%\release\Nuvio\Nuvio.exe
+echo   - %ROOT%\release\Nuvio-Portable-Windows-x64.zip
