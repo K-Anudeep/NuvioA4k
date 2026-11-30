@@ -8,15 +8,64 @@ import java.nio.file.StandardCopyOption
 import java.util.concurrent.ConcurrentHashMap
 
 object DesktopAppPaths {
+    private val osName: String = System.getProperty("os.name").orEmpty()
+    val isWindows: Boolean = osName.contains("win", ignoreCase = true)
+    val isLinux: Boolean = osName.contains("nux", ignoreCase = true) || osName.contains("nix", ignoreCase = true)
+
     val rootDir: File by lazy { resolveRoot() }
-    val dataDir: File by lazy { File(rootDir, "data").apply { mkdirs() } }
+    val dataDir: File by lazy { resolveDataDir().apply { mkdirs() } }
     val prefsDir: File by lazy { File(dataDir, "prefs").apply { mkdirs() } }
-    val cacheDir: File by lazy { File(dataDir, "cache").apply { mkdirs() } }
+    val cacheDir: File by lazy { resolveCacheDir().apply { mkdirs() } }
     val downloadsDir: File by lazy { File(dataDir, "downloads").apply { mkdirs() } }
     val subtitleFontsDir: File by lazy { File(dataDir, "fonts").apply { mkdirs() } }
-    val desktopAssetsDir: File by lazy { File(rootDir, "desktop-assets") }
+    val desktopAssetsDir: File by lazy { resolveDesktopAssetsDir() }
     val shadersDir: File by lazy { File(desktopAssetsDir, "shaders/anime4k") }
     val libmpvDll: File by lazy { File(desktopAssetsDir, "libmpv/libmpv-2.dll") }
+    val libmpvLib: File by lazy { resolveLibMpvFile() }
+
+    private fun resolveDataDir(): File {
+        if (isLinux) {
+            val xdgData = System.getenv("XDG_DATA_HOME")?.takeIf { it.isNotBlank() }
+                ?.let(::File)
+                ?: File(System.getProperty("user.home", "."), ".local/share")
+            return File(xdgData, "NuvioA4k")
+        }
+        return File(rootDir, "data")
+    }
+
+    private fun resolveCacheDir(): File {
+        if (isLinux) {
+            val xdgCache = System.getenv("XDG_CACHE_HOME")?.takeIf { it.isNotBlank() }
+                ?.let(::File)
+                ?: File(System.getProperty("user.home", "."), ".cache")
+            return File(xdgCache, "NuvioA4k")
+        }
+        return File(dataDir, "cache")
+    }
+
+    private fun resolveDesktopAssetsDir(): File {
+        if (isLinux) {
+            val appDir = System.getenv("APPDIR")?.takeIf { it.isNotBlank() }
+            if (appDir != null) {
+                val appImageAssets = File(appDir, "usr/share/nuvioa4k/desktop-assets")
+                if (appImageAssets.isDirectory) return appImageAssets
+            }
+        }
+        return File(rootDir, "desktop-assets")
+    }
+
+    private fun resolveLibMpvFile(): File {
+        if (isWindows) return libmpvDll
+        val appDir = System.getenv("APPDIR")?.takeIf { it.isNotBlank() }
+        if (appDir != null) {
+            val candidates = listOf(
+                File(appDir, "usr/lib/libmpv.so.2"),
+                File(appDir, "usr/lib/libmpv.so"),
+            )
+            candidates.firstOrNull { it.isFile }?.let { return it }
+        }
+        return File(desktopAssetsDir, "libmpv/libmpv.so.2")
+    }
 
     private fun resolveRoot(): File = resolveRootFor(
         desktopRootProp = System.getProperty("nuvio.desktop.root"),

@@ -74,11 +74,14 @@ internal object AppUpdaterRepository {
             UpdateChannel.BETA -> json.decodeFromString<List<GitHubReleaseDto>>(responseBody)
         }
         val isWindowsTarget = supportedAbis.any { it.startsWith("windows", ignoreCase = true) }
+        val isLinuxTarget = supportedAbis.any {
+            it.startsWith("linux", ignoreCase = true) || it.equals("appimage", ignoreCase = true)
+        }
         return ReleaseSelector.eligibleReleases(releases, channel).firstNotNullOfOrNull { release ->
-            val asset = if (isWindowsTarget) {
-                chooseBestWindowsAsset(release.assets)
-            } else {
-                chooseBestApkAsset(release.assets, supportedAbis)
+            val asset = when {
+                isWindowsTarget -> chooseBestWindowsAsset(release.assets)
+                isLinuxTarget -> chooseBestLinuxAsset(release.assets)
+                else -> chooseBestApkAsset(release.assets, supportedAbis)
             } ?: return@firstNotNullOfOrNull null
             val tag = release.tagName?.takeIf { VersionUtils.parse(it) != null }
                 ?: release.name.orEmpty()
@@ -108,6 +111,18 @@ internal object AppUpdaterRepository {
         } ?: zipAssets.firstOrNull {
             it.name.contains("x64", ignoreCase = true)
         } ?: zipAssets.firstOrNull()
+    }
+
+    private fun chooseBestLinuxAsset(assets: List<GitHubAssetDto>): GitHubAssetDto? {
+        val appImageAssets = assets.filter { asset ->
+            asset.name.endsWith(".AppImage", ignoreCase = true)
+        }
+        return appImageAssets.firstOrNull {
+            val lower = it.name.lowercase()
+            lower.contains("linux") && (lower.contains("x64") || lower.contains("x86_64") || lower.contains("amd64"))
+        } ?: appImageAssets.firstOrNull {
+            it.name.contains("linux", ignoreCase = true)
+        } ?: appImageAssets.firstOrNull()
     }
 
     private fun chooseBestApkAsset(

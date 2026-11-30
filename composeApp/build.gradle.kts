@@ -331,12 +331,18 @@ kotlin {
                 implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:${libs.versions.kotlinx.coroutines.get()}")
                 implementation("net.java.dev.jna:jna:5.15.0")
                 implementation("net.java.dev.jna:jna-platform:5.15.0")
+                val hostOs = System.getProperty("os.name").lowercase()
+                val lwjglNatives = when {
+                    hostOs.contains("linux") -> "natives-linux"
+                    hostOs.contains("mac") || hostOs.contains("darwin") -> "natives-macos"
+                    else -> "natives-windows"
+                }
                 implementation("org.lwjgl:lwjgl:3.3.6")
                 implementation("org.lwjgl:lwjgl-opengl:3.3.6")
                 implementation("org.lwjgl:lwjgl-glfw:3.3.6")
-                runtimeOnly("org.lwjgl:lwjgl:3.3.6:natives-windows")
-                runtimeOnly("org.lwjgl:lwjgl-opengl:3.3.6:natives-windows")
-                runtimeOnly("org.lwjgl:lwjgl-glfw:3.3.6:natives-windows")
+                runtimeOnly("org.lwjgl:lwjgl:3.3.6:$lwjglNatives")
+                runtimeOnly("org.lwjgl:lwjgl-opengl:3.3.6:$lwjglNatives")
+                runtimeOnly("org.lwjgl:lwjgl-glfw:3.3.6:$lwjglNatives")
             }
         }
         val desktopTest by getting {
@@ -364,7 +370,11 @@ compose.desktop {
             "-XX:+UseStringDeduplication",
             "-Dskiko.vsync.enabled=true",
             "--add-opens=java.desktop/java.awt=ALL-UNNAMED",
-            "--add-opens=java.desktop/sun.awt.windows=ALL-UNNAMED",
+            if (System.getProperty("os.name").lowercase().contains("linux")) {
+                "--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED"
+            } else {
+                "--add-opens=java.desktop/sun.awt.windows=ALL-UNNAMED"
+            },
         )
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe)

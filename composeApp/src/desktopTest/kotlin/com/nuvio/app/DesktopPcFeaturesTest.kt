@@ -336,4 +336,34 @@ class DesktopPcFeaturesTest {
             TrackingCredentialsRepository.saveMdbList(previous.mdblistClientId)
         }
     }
+
+    @Test
+    fun linuxUpdaterSelectsAppImageOverZipAndApk() {
+        val response = """{
+            "tag_name": "v1.0.7",
+            "name": "NuvioA4k v1.0.7",
+            "assets": [
+                {"name": "app-arm64-v8a.apk", "browser_download_url": "https://example.com/app.apk"},
+                {"name": "NuvioA4k-Windows-Portable-x64.zip", "browser_download_url": "https://example.com/win.zip"},
+                {"name": "NuvioA4k-Linux-x64.AppImage", "browser_download_url": "https://example.com/NuvioA4k-Linux-x64.AppImage"}
+            ]
+        }"""
+        val selected = AppUpdaterRepository.selectUpdate(
+            responseBody = response,
+            channel = UpdateChannel.STABLE,
+            supportedAbis = listOf("linux-x64", "appimage", "x64"),
+        )
+        assertEquals("v1.0.7", selected?.tag)
+        assertEquals("NuvioA4k-Linux-x64.AppImage", selected?.assetName)
+    }
+
+    @Test
+    fun desktopAudioOutputDriverMatchesHostOs() {
+        val expected = if (System.getProperty("os.name").orEmpty().contains("win", ignoreCase = true)) {
+            "wasapi"
+        } else {
+            "pipewire,pulse,alsa"
+        }
+        assertEquals(expected, DesktopAudioPassthrough.defaultAudioOutputDriver())
+    }
 }

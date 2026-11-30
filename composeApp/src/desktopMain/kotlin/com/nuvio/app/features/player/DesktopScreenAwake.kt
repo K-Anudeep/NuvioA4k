@@ -38,8 +38,12 @@ internal object DesktopScreenAwake {
         fun SetThreadExecutionState(esFlags: Int): Int
     }
 
-    private val isWindows: Boolean =
-        System.getProperty("os.name").orEmpty().contains("win", ignoreCase = true)
+    private val osName: String = System.getProperty("os.name").orEmpty()
+    private val isWindows: Boolean = osName.contains("win", ignoreCase = true)
+    private val isLinux: Boolean = osName.contains("nux", ignoreCase = true) || osName.contains("nix", ignoreCase = true)
+
+    @Volatile
+    private var linuxInhibitProcess: Process? = null
 
     private val kernel32: Kernel32Power? by lazy {
         if (!isWindows) {
@@ -72,6 +76,10 @@ internal object DesktopScreenAwake {
     }
 
     private fun applyExecutionState(keepAwake: Boolean) {
+        if (isLinux) {
+            applyLinuxInhibit(keepAwake)
+            return
+        }
         val api = kernel32 ?: return
         val flags = if (keepAwake) {
             ES_CONTINUOUS or ES_DISPLAY_REQUIRED or ES_SYSTEM_REQUIRED
@@ -82,6 +90,26 @@ internal object DesktopScreenAwake {
             executor.execute {
                 runCatching { api.SetThreadExecutionState(flags) }
             }
+        }
+    }
+
+    private fun applyLinuxInhibit(keepAwake: Boolean) {
+        if (keepAwake) {
+            if (linuxInhibitProcess?.isAlive == true) return
+            linuxInhibitProcess = runCatching {
+                ProcessBuilder(
+                    "systemd-inhibit",
+                    "--what=idle",
+                    "--who=NuvioA4k",
+                    "--why=Video playback",
+                    "--mode=block",
+                    "sleep",
+                    "infinity",
+                ).start()
+            }.getOrNull()
+        } else {
+            runCatching { linuxInhibitProcess?.destroyForcibly() }
+            linuxInhibitProcess = null
         }
     }
 }

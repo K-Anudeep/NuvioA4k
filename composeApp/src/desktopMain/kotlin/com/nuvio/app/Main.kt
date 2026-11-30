@@ -195,10 +195,15 @@ fun main(args: Array<String>) {
                 }
             }
             DesktopAppFullscreen.attach(window) {
-                windowState.placement = if (windowState.placement == WindowPlacement.Maximized) {
+                val targetFullscreen = if (com.nuvio.app.core.storage.DesktopAppPaths.isWindows) {
+                    WindowPlacement.Maximized
+                } else {
+                    WindowPlacement.Fullscreen
+                }
+                windowState.placement = if (windowState.placement == targetFullscreen) {
                     WindowPlacement.Floating
                 } else {
-                    WindowPlacement.Maximized
+                    targetFullscreen
                 }
             }
             onDispose {

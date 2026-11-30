@@ -1,5 +1,6 @@
 package com.nuvio.app.features.player
 
+import com.nuvio.app.core.storage.DesktopAppPaths
 import com.nuvio.app.core.storage.DesktopKeyValueStore
 import com.sun.jna.Pointer
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -80,27 +81,38 @@ object DesktopAudioPassthrough {
         _settings.value = next
     }
 
+    internal fun defaultAudioOutputDriver(): String =
+        if (DesktopAppPaths.isWindows) "wasapi" else "pipewire,pulse,alsa"
+
     fun enumerateWasapiDevices(): List<DesktopAudioDevice> {
-        if (!LibMpv.isAvailable) return listOf(DesktopAudioDevice("auto", "Default (WASAPI Auto)"))
+        val defaultLabel = if (DesktopAppPaths.isWindows) "Default (WASAPI Auto)" else "Default (Auto)"
+        if (!LibMpv.isAvailable) return listOf(DesktopAudioDevice("auto", defaultLabel))
         val lib = LibMpv.native()
-        val mpv = lib.mpv_create() ?: return listOf(DesktopAudioDevice("auto", "Default (WASAPI Auto)"))
+        val mpv = lib.mpv_create() ?: return listOf(DesktopAudioDevice("auto", defaultLabel))
         return try {
             LibMpv.setOptionString(mpv, "vo", "null")
-            LibMpv.setOptionString(mpv, "ao", "wasapi")
+            LibMpv.setOptionString(mpv, "ao", defaultAudioOutputDriver())
             LibMpv.setOptionString(mpv, "vid", "no")
             if (lib.mpv_initialize(mpv) < 0) {
-                return listOf(DesktopAudioDevice("auto", "Default (WASAPI Auto)"))
+                return listOf(DesktopAudioDevice("auto", defaultLabel))
             }
             val rawJson = LibMpv.getPropertyString(mpv, "audio-device-list")
             if (rawJson.isNullOrBlank()) {
-                return listOf(DesktopAudioDevice("auto", "Default (WASAPI Auto)"))
+                return listOf(DesktopAudioDevice("auto", defaultLabel))
             }
             val parsed = runCatching { json.decodeFromString<List<DesktopAudioDevice>>(rawJson) }
                 .getOrDefault(emptyList())
-            val wasapiOnly = parsed.filter {
-                it.name == "auto" || it.name.startsWith("wasapi/", ignoreCase = true)
+            val filtered = parsed.filter {
+                if (DesktopAppPaths.isWindows) {
+                    it.name == "auto" || it.name.startsWith("wasapi/", ignoreCase = true)
+                } else {
+                    it.name == "auto" ||
+                        it.name.startsWith("pipewire/", ignoreCase = true) ||
+                        it.name.startsWith("pulse/", ignoreCase = true) ||
+                        it.name.startsWith("alsa/", ignoreCase = true)
+                }
             }
-            wasapiOnly.ifEmpty { listOf(DesktopAudioDevice("auto", "Default (WASAPI Auto)")) }
+            filtered.ifEmpty { listOf(DesktopAudioDevice("auto", defaultLabel)) }
         } finally {
             lib.mpv_terminate_destroy(mpv)
         }
@@ -111,8 +123,10 @@ object DesktopAudioPassthrough {
         reloadAo: Boolean = false,
         config: DesktopAudioPassthroughSettings = _settings.value,
     ) {
-        LibMpv.setPropertyString(mpvHandle, "ao", "wasapi")
-        LibMpv.setPropertyString(mpvHandle, "audio-exclusive", if (config.wasapiExclusive) "yes" else "no")
+        LibMpv.setPropertyString(mpvHandle, "ao", defaultAudioOutputDriver())
+        if (DesktopAppPaths.isWindows) {
+            LibMpv.setPropertyString(mpvHandle, "audio-exclusive", if (config.wasapiExclusive) "yes" else "no")
+        }
         LibMpv.setPropertyString(mpvHandle, "audio-spdif", config.spdifCodecs())
         LibMpv.setPropertyString(mpvHandle, "audio-channels", "auto-safe")
         LibMpv.setPropertyString(mpvHandle, "audio-device", config.outputDevice.ifBlank { "auto" })

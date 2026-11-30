@@ -75,18 +75,48 @@ internal object DesktopDeepLinkHandler {
     }
 
     fun registerWindowsProtocolIfPackaged() {
-        val isWindows = System.getProperty("os.name").orEmpty().contains("win", ignoreCase = true)
-        if (!isWindows) return
-        val exePath = ProcessHandle.current().info().command().orElse("")
-            .takeIf { it.endsWith("NuvioA4k.exe", ignoreCase = true) && File(it).isFile }
-            ?: return
+        val osName = System.getProperty("os.name").orEmpty()
+        if (osName.contains("win", ignoreCase = true)) {
+            val exePath = ProcessHandle.current().info().command().orElse("")
+                .takeIf { it.endsWith("NuvioA4k.exe", ignoreCase = true) && File(it).isFile }
+                ?: return
 
-        runCatching {
-            val commandValue = "\"$exePath\" \"%1\""
-            runRegAdd("HKCU\\Software\\Classes\\nuvio", "", "URL:Nuvio Protocol")
-            runRegAdd("HKCU\\Software\\Classes\\nuvio", "URL Protocol", "")
-            runRegAdd("HKCU\\Software\\Classes\\nuvio\\DefaultIcon", "", "\"$exePath\",0")
-            runRegAdd("HKCU\\Software\\Classes\\nuvio\\shell\\open\\command", "", commandValue)
+            runCatching {
+                val commandValue = "\"$exePath\" \"%1\""
+                runRegAdd("HKCU\\Software\\Classes\\nuvio", "", "URL:Nuvio Protocol")
+                runRegAdd("HKCU\\Software\\Classes\\nuvio", "URL Protocol", "")
+                runRegAdd("HKCU\\Software\\Classes\\nuvio\\DefaultIcon", "", "\"$exePath\",0")
+                runRegAdd("HKCU\\Software\\Classes\\nuvio\\shell\\open\\command", "", commandValue)
+            }
+            return
+        }
+
+        if (osName.contains("nux", ignoreCase = true) || osName.contains("nix", ignoreCase = true)) {
+            val appImagePath = System.getenv("APPIMAGE")?.takeIf { it.isNotBlank() && File(it).isFile } ?: return
+            runCatching {
+                val appsDir = File(System.getProperty("user.home", "."), ".local/share/applications").apply { mkdirs() }
+                val desktopFile = File(appsDir, "nuvioa4k-url-handler.desktop")
+                desktopFile.writeText(
+                    """
+                    |[Desktop Entry]
+                    |Type=Application
+                    |Name=NuvioA4k
+                    |Exec="$appImagePath" %u
+                    |StartupNotify=true
+                    |NoDisplay=true
+                    |MimeType=x-scheme-handler/nuvio;x-scheme-handler/stremio;
+                    """.trimMargin() + "\n",
+                    Charsets.UTF_8,
+                )
+                ProcessBuilder("xdg-mime", "default", desktopFile.name, "x-scheme-handler/nuvio")
+                    .redirectErrorStream(true)
+                    .start()
+                    .waitFor()
+                ProcessBuilder("xdg-mime", "default", desktopFile.name, "x-scheme-handler/stremio")
+                    .redirectErrorStream(true)
+                    .start()
+                    .waitFor()
+            }
         }
     }
 

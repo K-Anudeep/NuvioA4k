@@ -119,8 +119,12 @@ internal object LibMpv {
 
     private val loadResult: Result<LibMpvNative> by lazy {
         runCatching {
-            val dll = DesktopAppPaths.libmpvDll
-            val libName = if (dll.isFile) dll.absolutePath else "mpv-2"
+            val libFile = DesktopAppPaths.libmpvLib
+            val libName = when {
+                libFile.isFile -> libFile.absolutePath
+                DesktopAppPaths.isWindows -> "mpv-2"
+                else -> "mpv"
+            }
             Native.load(libName, LibMpvNative::class.java)
         }
     }

@@ -33,7 +33,8 @@ actual object AppUpdaterPlatform {
     actual val isSupported: Boolean = true
     actual val isDebugBuild: Boolean = false
 
-    actual fun getSupportedAbis(): List<String> = listOf("windows-x64", "x64")
+    actual fun getSupportedAbis(): List<String> =
+        if (DesktopAppPaths.isLinux) listOf("linux-x64", "appimage", "x64") else listOf("windows-x64", "x64")
 
     actual fun getIgnoredTag(): String? = store.getString(KEY_IGNORED_TAG)
 
@@ -117,9 +118,38 @@ actual object AppUpdaterPlatform {
     actual fun openUnknownSourcesSettings() = Unit
 
     actual fun installDownloadedApk(path: String): Result<Unit> = runCatching {
-        val zipFile = File(path)
-        require(zipFile.isFile) { "Downloaded update package not found: $path" }
+        val packageFile = File(path)
+        require(packageFile.isFile) { "Downloaded update package not found: $path" }
 
+        if (DesktopAppPaths.isLinux) {
+            val appImagePath = System.getenv("APPIMAGE")?.takeIf { it.isNotBlank() }?.let(::File)
+            if (appImagePath == null) {
+                ProcessBuilder("xdg-open", packageFile.parentFile?.absolutePath ?: packageFile.absolutePath).start()
+                return@runCatching
+            }
+            packageFile.setExecutable(true, false)
+            val targetBackup = File(appImagePath.parentFile, "${appImagePath.name}.bak")
+            if (targetBackup.exists()) targetBackup.delete()
+            appImagePath.renameTo(targetBackup)
+            try {
+                packageFile.copyTo(appImagePath, overwrite = true)
+                appImagePath.setExecutable(true, false)
+                targetBackup.delete()
+            } catch (e: Throwable) {
+                if (targetBackup.exists() && !appImagePath.exists()) {
+                    targetBackup.renameTo(appImagePath)
+                }
+                throw e
+            }
+            ProcessBuilder(appImagePath.absolutePath).start()
+            thread(isDaemon = true, name = "nuvio-update-exit") {
+                Thread.sleep(300L)
+                exitProcess(0)
+            }
+            return@runCatching
+        }
+
+        val zipFile = packageFile
         val appExeFile = System.getProperty("jpackage.app-path")
             ?.takeIf { it.isNotBlank() }
             ?.let(::File)

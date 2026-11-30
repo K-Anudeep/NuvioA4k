@@ -9,55 +9,64 @@ internal actual object ExternalPlayerPlatform {
         val candidates: List<String>,
     )
 
-    private val knownPlayers = listOf(
-        KnownDesktopPlayer(
-            id = "mpv",
-            name = "mpv",
-            candidates = listOf(
-                "mpv.exe",
-                "C:\\Program Files\\mpv\\mpv.exe",
-                "C:\\Program Files (x86)\\mpv\\mpv.exe",
-                "${System.getenv("LOCALAPPDATA") ?: ""}\\Programs\\mpv\\mpv.exe",
+    private val knownPlayers = if (com.nuvio.app.core.storage.DesktopAppPaths.isWindows) {
+        listOf(
+            KnownDesktopPlayer(
+                id = "mpv",
+                name = "mpv",
+                candidates = listOf(
+                    "mpv.exe",
+                    "C:\\Program Files\\mpv\\mpv.exe",
+                    "C:\\Program Files (x86)\\mpv\\mpv.exe",
+                    "${System.getenv("LOCALAPPDATA") ?: ""}\\Programs\\mpv\\mpv.exe",
+                ),
             ),
-        ),
-        KnownDesktopPlayer(
-            id = "vlc",
-            name = "VLC media player",
-            candidates = listOf(
-                "vlc.exe",
-                "C:\\Program Files\\VideoLAN\\VLC\\vlc.exe",
-                "C:\\Program Files (x86)\\VideoLAN\\VLC\\vlc.exe",
+            KnownDesktopPlayer(
+                id = "vlc",
+                name = "VLC media player",
+                candidates = listOf(
+                    "vlc.exe",
+                    "C:\\Program Files\\VideoLAN\\VLC\\vlc.exe",
+                    "C:\\Program Files (x86)\\VideoLAN\\VLC\\vlc.exe",
+                ),
             ),
-        ),
-        KnownDesktopPlayer(
-            id = "mpc-hc",
-            name = "MPC-HC",
-            candidates = listOf(
-                "mpc-hc64.exe",
-                "C:\\Program Files\\MPC-HC\\mpc-hc64.exe",
-                "C:\\Program Files (x86)\\MPC-HC\\mpc-hc.exe",
-                "C:\\Program Files\\K-Lite Codec Pack\\MPC-HC64\\mpc-hc64.exe",
+            KnownDesktopPlayer(
+                id = "mpc-hc",
+                name = "MPC-HC",
+                candidates = listOf(
+                    "mpc-hc64.exe",
+                    "C:\\Program Files\\MPC-HC\\mpc-hc64.exe",
+                    "C:\\Program Files (x86)\\MPC-HC\\mpc-hc.exe",
+                    "C:\\Program Files\\K-Lite Codec Pack\\MPC-HC64\\mpc-hc64.exe",
+                ),
             ),
-        ),
-        KnownDesktopPlayer(
-            id = "mpc-be",
-            name = "MPC-BE",
-            candidates = listOf(
-                "mpc-be64.exe",
-                "C:\\Program Files\\MPC-BE x64\\mpc-be64.exe",
-                "C:\\Program Files (x86)\\MPC-BE\\mpc-be.exe",
+            KnownDesktopPlayer(
+                id = "mpc-be",
+                name = "MPC-BE",
+                candidates = listOf(
+                    "mpc-be64.exe",
+                    "C:\\Program Files\\MPC-BE x64\\mpc-be64.exe",
+                    "C:\\Program Files (x86)\\MPC-BE\\mpc-be.exe",
+                ),
             ),
-        ),
-        KnownDesktopPlayer(
-            id = "potplayer",
-            name = "PotPlayer",
-            candidates = listOf(
-                "PotPlayerMini64.exe",
-                "C:\\Program Files\\DAUM\\PotPlayer\\PotPlayerMini64.exe",
-                "C:\\Program Files (x86)\\DAUM\\PotPlayer\\PotPlayerMini.exe",
+            KnownDesktopPlayer(
+                id = "potplayer",
+                name = "PotPlayer",
+                candidates = listOf(
+                    "PotPlayerMini64.exe",
+                    "C:\\Program Files\\DAUM\\PotPlayer\\PotPlayerMini64.exe",
+                    "C:\\Program Files (x86)\\DAUM\\PotPlayer\\PotPlayerMini.exe",
+                ),
             ),
-        ),
-    )
+        )
+    } else {
+        listOf(
+            KnownDesktopPlayer(id = "mpv", name = "mpv", candidates = listOf("mpv", "/usr/bin/mpv")),
+            KnownDesktopPlayer(id = "vlc", name = "VLC media player", candidates = listOf("vlc", "/usr/bin/vlc")),
+            KnownDesktopPlayer(id = "celluloid", name = "Celluloid", candidates = listOf("celluloid", "/usr/bin/celluloid")),
+            KnownDesktopPlayer(id = "haruna", name = "Haruna", candidates = listOf("haruna", "/usr/bin/haruna")),
+        )
+    }
 
     private fun resolveExecutable(player: KnownDesktopPlayer): String? {
         for (candidate in player.candidates) {
