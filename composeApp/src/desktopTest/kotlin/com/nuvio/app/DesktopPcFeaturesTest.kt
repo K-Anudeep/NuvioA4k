@@ -80,9 +80,13 @@ class DesktopPcFeaturesTest {
 
     @Test
     fun liveLibmpvLoadsAndEnumeratesWasapiDevices() {
-        assertTrue(DesktopAppPaths.libmpvDll.isFile, "Expected libmpv-2.dll at ${DesktopAppPaths.libmpvDll.absolutePath}")
+        if (DesktopAppPaths.isWindows) {
+            assertTrue(DesktopAppPaths.libmpvDll.isFile, "Expected libmpv-2.dll at ${DesktopAppPaths.libmpvDll.absolutePath}")
+        } else {
+            assertTrue(LibMpv.isAvailable, "Expected system libmpv to be loadable on Linux/macOS")
+        }
         val devices = DesktopAudioPassthrough.enumerateWasapiDevices()
-        assertTrue(devices.isNotEmpty(), "Expected at least one WASAPI device (e.g. auto) from libmpv")
+        assertTrue(devices.isNotEmpty(), "Expected at least one audio device (e.g. auto) from libmpv")
     }
 
     @Test
