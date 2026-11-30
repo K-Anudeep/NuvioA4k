@@ -132,10 +132,10 @@ if [[ ! -x "$APPIMAGETOOL" ]]; then
   chmod +x "$APPIMAGETOOL"
 fi
 
-echo "[5/5] Building release/NuvioA4k-Linux-x64.AppImage..."
+echo "[5/5] Building release/NuvioA4k-Linux-x64-v${DESKTOP_VERSION}.AppImage..."
 mkdir -p "$ROOT/release"
-OUT_APPIMAGE="$ROOT/release/NuvioA4k-Linux-x64.AppImage"
-rm -f "$OUT_APPIMAGE"
+rm -f "$ROOT"/release/NuvioA4k-Linux-x64*.AppImage
+OUT_APPIMAGE="$ROOT/release/NuvioA4k-Linux-x64-v${DESKTOP_VERSION}.AppImage"
 ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$APPIMAGETOOL" "$APPDIR_BUILD" "$OUT_APPIMAGE"
 chmod +x "$OUT_APPIMAGE"
 

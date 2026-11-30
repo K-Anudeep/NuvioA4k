@@ -66,18 +66,18 @@
 ## Releases (Windows & Linux)
 
 ### Windows (Portable ZIP)
-1. Download **`NuvioA4k-Windows-Portable-x64.zip`** from the [GitHub Releases](https://github.com/K-Anudeep/NuvioA4k/releases) page.
+1. Download **`NuvioA4k-Windows-Portable-x64-v<version>.zip`** from the [GitHub Releases](https://github.com/K-Anudeep/NuvioA4k/releases) page.
 2. Extract the `NuvioA4k` folder anywhere on your PC.
 3. Run **`NuvioA4k.exe`** (no installer, no Java installation, and no terminal window required).
 4. All preferences, caches, and downloads stay portable inside `NuvioA4k\data\` right next to `NuvioA4k.exe`.
 
 ### Linux (AppImage)
-1. Download **`NuvioA4k-Linux-x64.AppImage`** from the [GitHub Releases](https://github.com/K-Anudeep/NuvioA4k/releases) page.
+1. Download **`NuvioA4k-Linux-x64-v<version>.AppImage`** from the [GitHub Releases](https://github.com/K-Anudeep/NuvioA4k/releases) page.
 2. Ensure `libmpv` is installed on your distro (e.g., `sudo apt install libmpv2` on Ubuntu/Debian, or `mpv` on Arch/Fedora).
 3. Make it executable and launch:
    ```bash
-   chmod +x NuvioA4k-Linux-x64.AppImage
-   ./NuvioA4k-Linux-x64.AppImage
+   chmod +x NuvioA4k-Linux-x64-v<version>.AppImage
+   ./NuvioA4k-Linux-x64-v<version>.AppImage
    ```
 4. User data and caches follow XDG directories (`~/.local/share/NuvioA4k` and `~/.cache/NuvioA4k`).
 
@@ -97,7 +97,7 @@
 :: Run desktop unit tests
 .\test.cmd --tests "com.nuvio.app.DesktopPcFeaturesTest"
 
-:: Package portable GUI release (release\NuvioA4k\NuvioA4k.exe + release\NuvioA4k-Windows-Portable-x64.zip)
+:: Package portable GUI release (release\NuvioA4k\NuvioA4k.exe + release\NuvioA4k-Windows-Portable-x64-v<version>.zip)
 .\package-portable.cmd
 ```
 
@@ -107,7 +107,7 @@
 # Run desktop unit tests
 ./gradlew :composeApp:desktopTest --tests "com.nuvio.app.DesktopPcFeaturesTest"
 
-# Package Linux AppImage (release/NuvioA4k-Linux-x64.AppImage)
+# Package Linux AppImage (release/NuvioA4k-Linux-x64-v<version>.AppImage)
 bash package-appimage.sh
 ```
 
