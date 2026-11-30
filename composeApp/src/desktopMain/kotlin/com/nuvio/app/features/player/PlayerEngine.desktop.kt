@@ -557,7 +557,12 @@ actual fun PlatformPlayerSurface(
     if (mpvSession == null) {
         LaunchedEffect(Unit) {
             if (!LibMpv.isAvailable) {
-                latestOnError("libmpv-2.dll not found or failed to load: ${LibMpv.loadError?.message ?: "unknown error"}")
+                val prefix = if (com.nuvio.app.core.storage.DesktopAppPaths.isWindows) {
+                    "libmpv-2.dll not found or failed to load"
+                } else {
+                    "libmpv not found or failed to load (install mpv / libmpv2)"
+                }
+                latestOnError("$prefix: ${LibMpv.loadError?.message ?: "unknown error"}")
             }
         }
         Box(modifier = modifier.fillMaxSize().background(Color.Black))

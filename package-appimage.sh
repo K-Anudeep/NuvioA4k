@@ -64,13 +64,8 @@ cp -a "$RUNTIME_DIR/." "$APPDIR_BUILD/usr/lib/runtime/"
 cp -a "$ROOT/desktop-assets/shaders/anime4k/." "$APPDIR_BUILD/usr/share/nuvioa4k/desktop-assets/shaders/anime4k/"
 cp "$ROOT/desktop-assets/icons/nuvio.ico" "$APPDIR_BUILD/usr/share/nuvioa4k/desktop-assets/icons/"
 
-# Bundle system libmpv if available so AppImage works on distros without mpv installed.
-for libpath in /usr/lib/x86_64-linux-gnu/libmpv.so.2 /usr/lib64/libmpv.so.2 /usr/lib/libmpv.so.2; do
-  if [[ -f "$libpath" ]]; then
-    cp -L "$libpath" "$APPDIR_BUILD/usr/lib/libmpv.so.2"
-    break
-  fi
-done
+# Note: Do NOT bundle Ubuntu's libmpv.so.2 here — bundling it without its matching
+# FFmpeg libs breaks on Arch/Fedora/other distros. LibMpv loads the host distro's libmpv.
 
 # Convert .ico to 256x256 PNG for AppImage desktop integration.
 ICON_PNG="$APPDIR_BUILD/nuvioa4k.png"

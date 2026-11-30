@@ -374,7 +374,7 @@ internal actual fun DesktopPcAudioSettingsSection(isTablet: Boolean) {
             }
             SettingsGroupDivider(isTablet = isTablet)
             SettingsNavigationRow(
-                title = "WASAPI Output Device",
+                title = if (com.nuvio.app.core.storage.DesktopAppPaths.isWindows) "WASAPI Output Device" else "Audio Output Device",
                 description = selectedDeviceLabel,
                 isTablet = isTablet,
                 onClick = {
@@ -450,16 +450,19 @@ internal actual fun DesktopPlayerPcControlsOverlay(
                         showAnime4kDialog = true
                     },
                 )
+                val isWin = com.nuvio.app.core.storage.DesktopAppPaths.isWindows
                 val audioLabel = when {
-                    audio.wasapiExclusive && audio.passthroughAll -> "WASAPI EXCL · ALL"
-                    audio.wasapiExclusive && audio.spdifCodecs().isNotEmpty() -> "WASAPI EXCL · BITSTREAM"
-                    audio.wasapiExclusive -> "WASAPI EXCL · PCM"
-                    audio.spdifCodecs().isNotEmpty() -> "WASAPI · BITSTREAM"
-                    else -> "WASAPI"
+                    isWin && audio.wasapiExclusive && audio.passthroughAll -> "WASAPI EXCL · ALL"
+                    isWin && audio.wasapiExclusive && audio.spdifCodecs().isNotEmpty() -> "WASAPI EXCL · BITSTREAM"
+                    isWin && audio.wasapiExclusive -> "WASAPI EXCL · PCM"
+                    isWin && audio.spdifCodecs().isNotEmpty() -> "WASAPI · BITSTREAM"
+                    isWin -> "WASAPI"
+                    audio.spdifCodecs().isNotEmpty() -> "Audio · BITSTREAM"
+                    else -> "Audio"
                 }
                 PcHudPill(
                     text = audioLabel,
-                    highlighted = audio.wasapiExclusive || audio.spdifCodecs().isNotEmpty(),
+                    highlighted = (isWin && audio.wasapiExclusive) || audio.spdifCodecs().isNotEmpty(),
                     onClick = {
                         onInteraction()
                         scope.launch {
@@ -486,9 +489,10 @@ internal actual fun DesktopPlayerPcControlsOverlay(
     }
 
     if (showAudioDialog) {
+        val isWin = com.nuvio.app.core.storage.DesktopAppPaths.isWindows
         DialogSurface(
             onDismissRequest = { showAudioDialog = false },
-            title = "WASAPI Audio & Passthrough",
+            title = if (isWin) "WASAPI Audio & Passthrough" else "Audio & Passthrough",
         ) {
             Column(
                 modifier = Modifier
@@ -497,14 +501,16 @@ internal actual fun DesktopPlayerPcControlsOverlay(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                DialogOption(
-                    text = "WASAPI Exclusive Mode",
-                    description = if (audio.wasapiExclusive) "Enabled (Bit-perfect)" else "Disabled (Shared mixer)",
-                    selected = audio.wasapiExclusive,
-                    onClick = {
-                        DesktopAudioPassthrough.update { it.copy(wasapiExclusive = !it.wasapiExclusive) }
-                    },
-                )
+                if (isWin) {
+                    DialogOption(
+                        text = "WASAPI Exclusive Mode",
+                        description = if (audio.wasapiExclusive) "Enabled (Bit-perfect)" else "Disabled (Shared mixer)",
+                        selected = audio.wasapiExclusive,
+                        onClick = {
+                            DesktopAudioPassthrough.update { it.copy(wasapiExclusive = !it.wasapiExclusive) }
+                        },
+                    )
+                }
                 DialogOption(
                     text = "Passthrough ALL Audio Formats",
                     description = "AC3, E-AC3, DTS, DTS-HD MA / DTS:X, TrueHD / Atmos",
@@ -634,7 +640,7 @@ private fun WasapiDeviceDialog(
 ) {
     DialogSurface(
         onDismissRequest = onDismiss,
-        title = "WASAPI Output Device",
+        title = if (com.nuvio.app.core.storage.DesktopAppPaths.isWindows) "WASAPI Output Device" else "Audio Output Device",
     ) {
         Column(
             modifier = Modifier

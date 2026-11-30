@@ -118,14 +118,33 @@ internal object LibMpv {
     const val MPV_RENDER_UPDATE_FRAME = 1L
 
     private val loadResult: Result<LibMpvNative> by lazy {
-        runCatching {
-            val libFile = DesktopAppPaths.libmpvLib
-            val libName = when {
-                libFile.isFile -> libFile.absolutePath
-                DesktopAppPaths.isWindows -> "mpv-2"
-                else -> "mpv"
+        val candidates = if (DesktopAppPaths.isWindows) {
+            buildList {
+                if (DesktopAppPaths.libmpvDll.isFile) add(DesktopAppPaths.libmpvDll.absolutePath)
+                add("mpv-2")
             }
-            Native.load(libName, LibMpvNative::class.java)
+        } else {
+            buildList {
+                add("mpv")
+                add("libmpv.so.2")
+                add("libmpv.so")
+                if (DesktopAppPaths.libmpvLib.isFile) add(DesktopAppPaths.libmpvLib.absolutePath)
+            }
+        }
+        var lastError: Throwable? = null
+        var loaded: LibMpvNative? = null
+        for (name in candidates) {
+            val attempt = runCatching { Native.load(name, LibMpvNative::class.java) }
+            if (attempt.isSuccess) {
+                loaded = attempt.getOrNull()
+                break
+            }
+            lastError = attempt.exceptionOrNull()
+        }
+        if (loaded != null) {
+            Result.success(loaded)
+        } else {
+            Result.failure(lastError ?: UnsatisfiedLinkError("Unable to load libmpv"))
         }
     }
 
