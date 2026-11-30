@@ -26,6 +26,7 @@ import androidx.compose.ui.window.rememberWindowState
 import com.nuvio.app.core.deeplink.DesktopDeepLinkHandler
 import com.nuvio.app.core.deeplink.handleAppUrl
 import com.nuvio.app.core.ui.DesktopDisplaySettings
+import com.nuvio.app.core.ui.DesktopNavigationShortcuts
 import com.nuvio.app.core.window.DesktopAppFullscreen
 import com.nuvio.app.features.player.DesktopAnime4kPreset
 import com.nuvio.app.features.player.DesktopAnime4kState
@@ -88,6 +89,24 @@ fun main(args: Array<String>) {
             }
 
             if (event.isCtrlPressed && !event.isAltPressed && !event.isMetaPressed) {
+                if (DesktopPlayerShortcutRegistry.active == null) {
+                    if (event.key == Key.K) {
+                        DesktopNavigationShortcuts.requestTab(AppScreenTab.Search)
+                        return@Window true
+                    }
+                    val tabRequest = when (event.key) {
+                        Key.One, Key.NumPad1 -> AppScreenTab.Home
+                        Key.Two, Key.NumPad2 -> AppScreenTab.Search
+                        Key.Three, Key.NumPad3 -> AppScreenTab.Library
+                        Key.Four, Key.NumPad4 -> AppScreenTab.Settings
+                        else -> null
+                    }
+                    if (tabRequest != null && !event.isShiftPressed) {
+                        DesktopNavigationShortcuts.requestTab(tabRequest)
+                        return@Window true
+                    }
+                }
+
                 val preset = when (event.key) {
                     Key.Zero, Key.NumPad0 -> 0
                     Key.One, Key.NumPad1 -> 1

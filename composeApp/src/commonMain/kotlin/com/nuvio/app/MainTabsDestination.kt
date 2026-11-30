@@ -3,17 +3,21 @@ package com.nuvio.app
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -23,6 +27,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nuvio.app.core.ui.DesktopAppleTvSidebar
+import com.nuvio.app.core.ui.DesktopNavigationShortcuts
 import com.nuvio.app.core.ui.LocalNuvioBottomNavigationOverlayPadding
 import com.nuvio.app.core.ui.LocalNuvioNavBarScrollState
 import com.nuvio.app.core.ui.NuvioNavBarScrollState
@@ -66,6 +72,14 @@ internal fun MainTabsDestination(
     onAddProfileRequested: () -> Unit,
 ) {
     PlatformBackHandler(enabled = rootRouteActive, onBack = onBack)
+
+    if (isDesktop) {
+        LaunchedEffect(Unit) {
+            DesktopNavigationShortcuts.tabRequests.collect { tab ->
+                onTabSelected(tab)
+            }
+        }
+    }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val isTabletLayout = useTabletFloatingTabBar || maxWidth >= 768.dp
@@ -116,14 +130,48 @@ internal fun MainTabsDestination(
             ),
         )
 
-        Scaffold(
+        Row(
             modifier = Modifier
                 .fillMaxSize()
                 .alpha(if (initialHomeReady) 1f else 0f),
+        ) {
+            if (isDesktop) {
+                DesktopAppleTvSidebar(
+                    selectedTab = selectedTab,
+                    onTabSelected = onTabSelected,
+                    bottomProfileContent = { collapsed ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = if (collapsed) 0.dp else 4.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = if (collapsed) androidx.compose.foundation.layout.Arrangement.Center else androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+                        ) {
+                            ProfileSwitcherTab(
+                                selected = selectedTab == AppScreenTab.Settings,
+                                onClick = { onTabSelected(AppScreenTab.Settings) },
+                                onProfileSelected = onProfileSelected,
+                                onAddProfileRequested = onAddProfileRequested,
+                                hazeState = null,
+                                popupBelowAnchor = false,
+                            )
+                            if (!collapsed) {
+                                Text(
+                                    text = stringResource(Res.string.compose_nav_profile),
+                                    color = Color.White.copy(alpha = 0.78f),
+                                )
+                            }
+                        }
+                    },
+                )
+            }
+
+        Scaffold(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxSize(),
             containerColor = Color.Transparent,
             contentWindowInsets = WindowInsets(0),
             bottomBar = {
-                if (!isTabletLayout && !useNativeBottomTabs && navBarStyleSetting == NavBarStyle.CLASSIC) {
+                if (!isDesktop && !isTabletLayout && !useNativeBottomTabs && navBarStyleSetting == NavBarStyle.CLASSIC) {
                     NuvioClassicNavigationBar {
                         NavItem(
                             selected = selectedTab == AppScreenTab.Home,
@@ -176,7 +224,7 @@ internal fun MainTabsDestination(
                     )
                 }
 
-                if (isTabletLayout && !useNativeBottomTabs) {
+                if (!isDesktop && isTabletLayout && !useNativeBottomTabs) {
                     val tabletNavBarScrollState = remember { NuvioNavBarScrollState().apply { collapse() } }
                     FloatingNavigationBar(
                         modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 416.dp),
@@ -192,7 +240,7 @@ internal fun MainTabsDestination(
                     )
                 }
 
-                if (!isTabletLayout && !useNativeBottomTabs && navBarStyleSetting != NavBarStyle.CLASSIC) {
+                if (!isDesktop && !isTabletLayout && !useNativeBottomTabs && navBarStyleSetting != NavBarStyle.CLASSIC) {
                     when (navBarStyleSetting) {
                         NavBarStyle.EXPANDED -> navBarScrollState.expand()
                         NavBarStyle.COMPACT -> navBarScrollState.collapse()
@@ -207,6 +255,7 @@ internal fun MainTabsDestination(
                     )
                 }
             }
+        }
         }
     }
 }
