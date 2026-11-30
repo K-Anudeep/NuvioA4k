@@ -225,11 +225,11 @@ class DesktopPcFeaturesTest {
 
     @Test
     fun appVersionConfigExposesBothDesktopAndOriginalMobileVersions() {
-        assertEquals("1.0.7", AppVersionConfig.DESKTOP_VERSION_NAME)
+        assertEquals("1.0.8", AppVersionConfig.DESKTOP_VERSION_NAME)
         assertTrue(AppVersionConfig.VERSION_NAME.isNotBlank())
         assertTrue(AppVersionConfig.VERSION_CODE > 0)
-        assertTrue(VersionUtils.isRemoteNewer("v1.0.8", AppVersionConfig.DESKTOP_VERSION_NAME))
-        assertFalse(VersionUtils.isRemoteNewer("v1.0.7", AppVersionConfig.DESKTOP_VERSION_NAME))
+        assertTrue(VersionUtils.isRemoteNewer("v1.0.9", AppVersionConfig.DESKTOP_VERSION_NAME))
+        assertFalse(VersionUtils.isRemoteNewer("v1.0.8", AppVersionConfig.DESKTOP_VERSION_NAME))
     }
 
     @Test
