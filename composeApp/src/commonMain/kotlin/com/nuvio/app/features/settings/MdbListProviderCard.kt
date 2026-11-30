@@ -3,15 +3,20 @@ package com.nuvio.app.features.settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.format.formatLocalDateTime
 import com.nuvio.app.features.mdblist.messageResource
 import com.nuvio.app.features.mdblist.MdbListAuthError
 import com.nuvio.app.features.mdblist.MdbListSyncError
 import com.nuvio.app.features.mdblist.MdbListTracker
+import com.nuvio.app.features.tracking.TrackingCredentialsRepository
 import com.nuvio.app.features.tracking.TrackingProviderId
 import com.nuvio.app.features.tracking.TrackingRefreshIntent
 import com.nuvio.app.features.watchprogress.WatchProgressSourceCoordinator
@@ -24,6 +29,14 @@ internal fun MdbListProviderCard(modifier: Modifier = Modifier) {
     val auth by remember { MdbListTracker.ensureLoaded(); MdbListTracker.auth.state }.collectAsStateWithLifecycle()
     val accountStatus by MdbListTracker.account.status.collectAsStateWithLifecycle()
     val sync by MdbListTracker.sync.state.collectAsStateWithLifecycle()
+    val savedCredentials by remember {
+        TrackingCredentialsRepository.ensureLoaded()
+        TrackingCredentialsRepository.credentials
+    }.collectAsStateWithLifecycle()
+    val uriHandler = LocalUriHandler.current
+    var clientId by rememberSaveable(savedCredentials.mdblistClientId) {
+        mutableStateOf(TrackingCredentialsRepository.mdblistClientId())
+    }
     val scope = rememberCoroutineScope()
     val status = accountStatus.takeIf { it.scope == auth.scope }
     val syncStatus = sync.takeIf { it.scope == auth.scope }
@@ -37,7 +50,7 @@ internal fun MdbListProviderCard(modifier: Modifier = Modifier) {
             auth.session != null -> TrackingConnectionCardMode.AWAITING_APPROVAL
             else -> TrackingConnectionCardMode.DISCONNECTED
         },
-        credentialsConfigured = MdbListTracker.auth.hasRequiredCredentials(),
+        credentialsConfigured = remember(savedCredentials) { MdbListTracker.auth.hasRequiredCredentials() },
         isLoading = status?.isBusy == true,
         connectedLabel = stringResource(Res.string.settings_mdblist_connected_as, auth.user?.username ?: stringResource(Res.string.settings_mdblist_account_fallback)),
         connectedDescription = stringResource(Res.string.settings_mdblist_connected_description),
@@ -65,6 +78,22 @@ internal fun MdbListProviderCard(modifier: Modifier = Modifier) {
         onResumeAuthorization = { MdbListTracker.account.resumePolling(auth.scope) },
         onCancelAuthorization = { MdbListTracker.account.cancel(auth.scope) },
         onDisconnect = { scope.launch { MdbListTracker.account.disconnect(auth.scope) } },
+        credentialsSetupContent = { onSaved ->
+            TrackingCredentialsForm(
+                title = "MDBList API Credentials",
+                primaryLabel = "OAuth Client ID",
+                primaryValue = clientId,
+                onPrimaryChange = { clientId = it },
+                developerPortalLabel = "Open MDBList Preferences",
+                developerPortalUrl = "https://mdblist.com/preferences/",
+                onOpenUrl = { url -> runCatching { uriHandler.openUri(url) } },
+                canSave = clientId.isNotBlank(),
+                onSave = {
+                    TrackingCredentialsRepository.saveMdbList(clientId)
+                    onSaved()
+                },
+            )
+        },
         onSyncRequested = {
             scope.launch {
                 WatchProgressSourceCoordinator.refreshProviderAndActiveSource(

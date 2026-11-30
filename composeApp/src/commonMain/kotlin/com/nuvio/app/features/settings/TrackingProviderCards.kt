@@ -34,6 +34,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -53,9 +55,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -72,13 +77,16 @@ import com.nuvio.app.features.simkl.SimklAuthRepository
 import com.nuvio.app.features.simkl.SimklAuthUiState
 import com.nuvio.app.features.simkl.SimklBrandAsset
 import com.nuvio.app.features.simkl.SimklConnectionMode
+import com.nuvio.app.features.simkl.SimklConfig
 import com.nuvio.app.features.simkl.SimklSyncRepository
 import com.nuvio.app.features.simkl.simklBrandPainter
+import com.nuvio.app.features.tracking.TrackingCredentialsRepository
 import com.nuvio.app.features.tracking.TrackingProviderId
 import com.nuvio.app.features.tracking.TrackingRefreshIntent
 import com.nuvio.app.features.trakt.TraktAuthRepository
 import com.nuvio.app.features.trakt.TraktAuthUiState
 import com.nuvio.app.features.trakt.TraktBrandAsset
+import com.nuvio.app.features.trakt.TraktConfig
 import com.nuvio.app.features.trakt.TraktConnectionMode
 import com.nuvio.app.features.trakt.traktBrandPainter
 import com.nuvio.app.features.watchprogress.WatchProgressSourceCoordinator
@@ -216,6 +224,18 @@ private fun TraktProviderCard(
     uiState: TraktAuthUiState,
     modifier: Modifier,
 ) {
+    val savedCredentials by remember {
+        TrackingCredentialsRepository.ensureLoaded()
+        TrackingCredentialsRepository.credentials
+    }.collectAsStateWithLifecycle()
+    val uriHandler = LocalUriHandler.current
+    var clientId by rememberSaveable(savedCredentials.traktClientId) {
+        mutableStateOf(TrackingCredentialsRepository.traktClientId())
+    }
+    var clientSecret by rememberSaveable(savedCredentials.traktClientSecret) {
+        mutableStateOf(TrackingCredentialsRepository.traktClientSecret())
+    }
+
     TrackingProviderCard(
         brand = TrackingBrand.TRAKT,
         mode = uiState.mode.toTrackingConnectionCardMode(),
@@ -244,6 +264,27 @@ private fun TraktProviderCard(
         },
         onCancelAuthorization = TraktAuthRepository::onCancelAuthorization,
         onDisconnect = TraktAuthRepository::onDisconnectRequested,
+        onManualCallbackUrl = TraktAuthRepository::onAuthCallbackReceived,
+        credentialsSetupContent = { onSaved ->
+            TrackingCredentialsForm(
+                title = "Trakt API Credentials",
+                primaryLabel = "Client ID",
+                primaryValue = clientId,
+                onPrimaryChange = { clientId = it },
+                secondaryLabel = "Client Secret",
+                secondaryValue = clientSecret,
+                onSecondaryChange = { clientSecret = it },
+                redirectUriHint = TraktConfig.REDIRECT_URI,
+                developerPortalLabel = "Open Trakt API Apps",
+                developerPortalUrl = "https://trakt.tv/oauth/applications",
+                onOpenUrl = { url -> runCatching { uriHandler.openUri(url) } },
+                canSave = clientId.isNotBlank() && clientSecret.isNotBlank(),
+                onSave = {
+                    TrackingCredentialsRepository.saveTrakt(clientId, clientSecret)
+                    onSaved()
+                },
+            )
+        },
         modifier = modifier,
     )
 }
@@ -257,6 +298,15 @@ private fun SimklProviderCard(
     onInfoRequested: () -> Unit,
     modifier: Modifier,
 ) {
+    val savedCredentials by remember {
+        TrackingCredentialsRepository.ensureLoaded()
+        TrackingCredentialsRepository.credentials
+    }.collectAsStateWithLifecycle()
+    val uriHandler = LocalUriHandler.current
+    var clientId by rememberSaveable(savedCredentials.simklClientId) {
+        mutableStateOf(TrackingCredentialsRepository.simklClientId())
+    }
+
     TrackingProviderCard(
         brand = TrackingBrand.SIMKL,
         mode = uiState.mode.toTrackingConnectionCardMode(),
@@ -289,6 +339,24 @@ private fun SimklProviderCard(
         onSyncRequested = onSyncRequested,
         onInfoRequested = onInfoRequested,
         onDisconnect = SimklAuthRepository::onDisconnectRequested,
+        onManualCallbackUrl = { url -> SimklAuthRepository.handleAuthCallback(url) },
+        credentialsSetupContent = { onSaved ->
+            TrackingCredentialsForm(
+                title = "Simkl API Credentials",
+                primaryLabel = "Client ID",
+                primaryValue = clientId,
+                onPrimaryChange = { clientId = it },
+                redirectUriHint = SimklConfig.REDIRECT_URI,
+                developerPortalLabel = "Open Simkl Developer Apps",
+                developerPortalUrl = "https://simkl.com/settings/developer/",
+                onOpenUrl = { url -> runCatching { uriHandler.openUri(url) } },
+                canSave = clientId.isNotBlank(),
+                onSave = {
+                    TrackingCredentialsRepository.saveSimkl(clientId)
+                    onSaved()
+                },
+            )
+        },
         modifier = modifier,
     )
 }
@@ -323,6 +391,8 @@ internal fun TrackingProviderCard(
     onSyncRequested: (() -> Unit)? = null,
     onInfoRequested: (() -> Unit)? = null,
     onDisconnect: () -> Unit,
+    onManualCallbackUrl: ((String) -> Unit)? = null,
+    credentialsSetupContent: (@Composable (onSaved: () -> Unit) -> Unit)? = null,
 ) {
     val tokens = MaterialTheme.nuvio
     val uriHandler = LocalUriHandler.current
@@ -330,6 +400,8 @@ internal fun TrackingProviderCard(
     val failedOpenBrowserMessage = stringResource(Res.string.settings_trakt_failed_open_browser)
     var browserError by rememberSaveable { mutableStateOf(false) }
     var showDisconnectDialog by rememberSaveable { mutableStateOf(false) }
+    var showApiKeyEditor by rememberSaveable(brand, ProfileRepository.activeProfileId) { mutableStateOf(false) }
+    var manualCallbackInput by rememberSaveable(brand, ProfileRepository.activeProfileId) { mutableStateOf("") }
     var expanded by rememberSaveable(brand, ProfileRepository.activeProfileId) { mutableStateOf(false) }
     val chevronRotation by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
@@ -484,6 +556,34 @@ internal fun TrackingProviderCard(
                             ) {
                                 Text(stringResource(Res.string.action_cancel))
                             }
+                            if (onManualCallbackUrl != null) {
+                                OutlinedTextField(
+                                    value = manualCallbackInput,
+                                    onValueChange = { manualCallbackInput = it },
+                                    singleLine = true,
+                                    label = { Text("Paste callback URL (nuvio://...)") },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = trackingFieldColors(),
+                                )
+                                OutlinedButton(
+                                    onClick = {
+                                        val trimmed = manualCallbackInput.trim()
+                                        if (trimmed.isNotBlank()) {
+                                            onManualCallbackUrl(trimmed)
+                                            manualCallbackInput = ""
+                                        }
+                                    },
+                                    enabled = manualCallbackInput.isNotBlank() && !isLoading,
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.44f)),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = Color.White,
+                                        disabledContentColor = Color.White.copy(alpha = 0.45f),
+                                    ),
+                                ) {
+                                    Text("Complete Sign-In")
+                                }
+                            }
                         }
 
                         TrackingConnectionCardMode.DISCONNECTED -> {
@@ -498,13 +598,18 @@ internal fun TrackingProviderCard(
                                 enabled = credentialsConfigured && !isLoading,
                                 onClick = { actionScope.launch { openUrl(onConnectRequested()) } },
                             )
-                            if (!credentialsConfigured) {
+                            if ((!credentialsConfigured || showApiKeyEditor) && credentialsSetupContent != null) {
+                                credentialsSetupContent { showApiKeyEditor = false }
+                            } else if (!credentialsConfigured) {
                                 TrackingBrandMessage(
                                     text = missingCredentialsMessage,
                                     isError = true,
                                 )
                             }
                         }
+                    }
+                    if (mode != TrackingConnectionCardMode.DISCONNECTED && showApiKeyEditor && credentialsSetupContent != null) {
+                        credentialsSetupContent { showApiKeyEditor = false }
                     }
 
                     statusMessage?.takeIf(String::isNotBlank)?.let { message ->
@@ -521,10 +626,12 @@ internal fun TrackingProviderCard(
                     val hasDisconnectAction = mode == TrackingConnectionCardMode.CONNECTED
                     val hasInfoAction = mode == TrackingConnectionCardMode.CONNECTED &&
                         infoLabel != null && onInfoRequested != null
+                    val hasApiKeyAction = credentialsSetupContent != null && credentialsConfigured
                     val footerActionCount = listOf(
                         hasWebsiteAction,
                         hasDisconnectAction,
                         hasInfoAction,
+                        hasApiKeyAction,
                     ).count { it }
                     if (footerActionCount > 0) {
                         Row(
@@ -581,6 +688,21 @@ internal fun TrackingProviderCard(
                                     )
                                 }
                             }
+                            if (hasApiKeyAction) {
+                                TextButton(
+                                    onClick = { showApiKeyEditor = !showApiKeyEditor },
+                                    modifier = if (footerActionCount > 1) Modifier.weight(1.0f) else Modifier,
+                                    contentPadding = PaddingValues(horizontal = 2.dp, vertical = 0.dp),
+                                    colors = ButtonDefaults.textButtonColors(contentColor = Color.White.copy(alpha = 0.88f)),
+                                ) {
+                                    Text(
+                                        text = if (showApiKeyEditor) "Hide API Keys" else "API Keys",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -599,6 +721,116 @@ internal fun TrackingProviderCard(
         )
     }
 }
+
+@Composable
+internal fun TrackingCredentialsForm(
+    title: String,
+    primaryLabel: String,
+    primaryValue: String,
+    onPrimaryChange: (String) -> Unit,
+    developerPortalLabel: String,
+    developerPortalUrl: String,
+    onOpenUrl: (String) -> Unit,
+    canSave: Boolean,
+    onSave: () -> Unit,
+    secondaryLabel: String? = null,
+    secondaryValue: String = "",
+    onSecondaryChange: ((String) -> Unit)? = null,
+    redirectUriHint: String? = null,
+) {
+    val clipboard = LocalClipboardManager.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color.Black.copy(alpha = 0.24f))
+            .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(14.dp))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            color = Color.White,
+            fontWeight = FontWeight.SemiBold,
+        )
+        OutlinedTextField(
+            value = primaryValue,
+            onValueChange = onPrimaryChange,
+            singleLine = true,
+            label = { Text(primaryLabel) },
+            modifier = Modifier.fillMaxWidth(),
+            colors = trackingFieldColors(),
+        )
+        if (secondaryLabel != null && onSecondaryChange != null) {
+            OutlinedTextField(
+                value = secondaryValue,
+                onValueChange = onSecondaryChange,
+                singleLine = true,
+                label = { Text(secondaryLabel) },
+                visualTransformation = PasswordVisualTransformation(),
+                modifier = Modifier.fillMaxWidth(),
+                colors = trackingFieldColors(),
+            )
+        }
+        if (!redirectUriHint.isNullOrBlank()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Redirect URI: $redirectUriHint",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.78f),
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(
+                    onClick = { clipboard.setText(AnnotatedString(redirectUriHint)) },
+                    colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
+                ) {
+                    Text("Copy URI", style = MaterialTheme.typography.labelMedium)
+                }
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(
+                onClick = { onOpenUrl(developerPortalUrl) },
+                colors = ButtonDefaults.textButtonColors(contentColor = Color.White.copy(alpha = 0.9f)),
+            ) {
+                Text(developerPortalLabel, style = MaterialTheme.typography.labelMedium)
+            }
+            Spacer(modifier = Modifier.weight(1f))
+            Button(
+                onClick = onSave,
+                enabled = canSave,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color.White,
+                    contentColor = Color(0xFF171717),
+                    disabledContainerColor = Color.White.copy(alpha = 0.34f),
+                    disabledContentColor = Color(0xFF171717).copy(alpha = 0.56f),
+                ),
+            ) {
+                Text("Save Credentials")
+            }
+        }
+    }
+}
+
+@Composable
+private fun trackingFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedTextColor = Color.White,
+    unfocusedTextColor = Color.White,
+    focusedBorderColor = Color.White.copy(alpha = 0.85f),
+    unfocusedBorderColor = Color.White.copy(alpha = 0.32f),
+    focusedLabelColor = Color.White.copy(alpha = 0.9f),
+    unfocusedLabelColor = Color.White.copy(alpha = 0.72f),
+    cursorColor = Color.White,
+)
 
 @Composable
 private fun TrackingBrandPrimaryButton(

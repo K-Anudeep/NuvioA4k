@@ -4,6 +4,7 @@ import com.nuvio.app.core.build.AppVersionConfig
 import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.tracking.TrackingAuthProvider
 import com.nuvio.app.features.tracking.TrackingCapability
+import com.nuvio.app.features.tracking.TrackingCredentialsRepository
 import com.nuvio.app.features.tracking.TrackingProviderDescriptor
 import com.nuvio.app.features.tracking.TrackingProviderId
 import com.nuvio.app.features.tracking.TrackingProviderRegistry
@@ -19,7 +20,11 @@ object MdbListTracker : TrackingAuthProvider {
     private val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val activeProfile = MutableStateFlow(ProfileRepository.activeProfileId)
     internal val store = MdbListAuthStore(PlatformMdbListAuthPersistence, activeProfile.value)
-    private val configuration = MdbListConfiguration(MdbListConfig.CLIENT_ID, AppVersionConfig.VERSION_NAME)
+    private val configuration = MdbListConfiguration(
+        clientId = MdbListConfig.CLIENT_ID,
+        appVersion = AppVersionConfig.VERSION_NAME,
+        clientIdProvider = { TrackingCredentialsRepository.mdblistClientId() },
+    )
     private val http = MdbListHttpClient(MdbListNetworkEngine(configuration))
     val auth = MdbListAuthRepository(http, configuration, store)
     internal val api = MdbListApiClient(http, auth, store)

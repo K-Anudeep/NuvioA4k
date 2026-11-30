@@ -5,11 +5,26 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
-data class MdbListConfiguration(
-    val clientId: String,
+class MdbListConfiguration(
+    clientId: String,
     val appVersion: String,
-    val baseUrl: String = "https://api.mdblist.com"
-)
+    val baseUrl: String = "https://api.mdblist.com",
+    private val clientIdProvider: (() -> String)? = null,
+) {
+    private val fixedClientId: String = clientId
+    val clientId: String
+        get() = clientIdProvider?.invoke() ?: fixedClientId
+
+    fun copy(
+        clientId: String = this.clientId,
+        appVersion: String = this.appVersion,
+        baseUrl: String = this.baseUrl,
+    ): MdbListConfiguration = MdbListConfiguration(
+        clientId = clientId,
+        appVersion = appVersion,
+        baseUrl = baseUrl,
+    )
+}
 
 enum class MdbListHttpMethod { GET, POST, PUT, DELETE }
 

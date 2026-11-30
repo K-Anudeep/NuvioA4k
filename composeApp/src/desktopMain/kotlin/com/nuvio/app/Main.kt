@@ -2,8 +2,10 @@ package com.nuvio.app
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import javax.swing.SwingUtilities
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -21,6 +23,8 @@ import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import com.nuvio.app.core.deeplink.DesktopDeepLinkHandler
+import com.nuvio.app.core.deeplink.handleAppUrl
 import com.nuvio.app.core.ui.DesktopDisplaySettings
 import com.nuvio.app.core.window.DesktopAppFullscreen
 import com.nuvio.app.features.player.DesktopAnime4kPreset
@@ -57,7 +61,13 @@ object DesktopKeyboardShortcuts {
     }
 }
 
-fun main() = application {
+fun main(args: Array<String>) {
+    if (DesktopDeepLinkHandler.tryForwardToRunningInstance(args)) {
+        return
+    }
+    val initialDeepLink = DesktopDeepLinkHandler.extractInitialDeepLink(args)
+
+    application {
     val windowState = rememberWindowState(
         width = 1440.dp,
         height = 900.dp,
@@ -154,6 +164,17 @@ fun main() = application {
     ) {
         DisposableEffect(window) {
             DesktopAppFullscreen.applyDarkWindowChrome(window)
+            DesktopDeepLinkHandler.registerWindowsProtocolIfPackaged()
+            DesktopDeepLinkHandler.startListener { url ->
+                handleAppUrl(url)
+                SwingUtilities.invokeLater {
+                    if (window is java.awt.Frame) {
+                        window.extendedState = window.extendedState and java.awt.Frame.ICONIFIED.inv()
+                    }
+                    window.toFront()
+                    window.requestFocus()
+                }
+            }
             DesktopAppFullscreen.attach(window) {
                 windowState.placement = if (windowState.placement == WindowPlacement.Maximized) {
                     WindowPlacement.Floating
@@ -166,6 +187,10 @@ fun main() = application {
             }
         }
 
+        LaunchedEffect(initialDeepLink) {
+            initialDeepLink?.let(::handleAppUrl)
+        }
+
         val uiScale by DesktopDisplaySettings.uiScale.collectAsState()
         val baseDensity = LocalDensity.current
         CompositionLocalProvider(
@@ -176,5 +201,6 @@ fun main() = application {
         ) {
             App()
         }
+    }
     }
 }

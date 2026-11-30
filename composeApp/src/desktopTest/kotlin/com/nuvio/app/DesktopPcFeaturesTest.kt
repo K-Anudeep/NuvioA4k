@@ -12,6 +12,7 @@ import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.home.HomeHeroMeta
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.withHeroMeta
+import com.nuvio.app.features.mdblist.MdbListConfiguration
 import com.nuvio.app.features.player.DesktopActiveMpvAudio
 import com.nuvio.app.features.player.DesktopAnime4kPreset
 import com.nuvio.app.features.player.DesktopAnime4kState
@@ -23,6 +24,7 @@ import com.nuvio.app.features.player.MpvRenderParam
 import com.nuvio.app.features.player.ScreenAwakeRefCounter
 import com.nuvio.app.features.player.SubtitleStyleState
 import com.nuvio.app.features.player.isRealPointerMovement
+import com.nuvio.app.features.tracking.TrackingCredentialsRepository
 import com.nuvio.app.features.updater.AppUpdaterRepository
 import com.nuvio.app.features.updater.UpdateChannel
 import com.nuvio.app.features.updater.VersionUtils
@@ -307,5 +309,31 @@ class DesktopPcFeaturesTest {
         assertEquals(LibMpv.MPV_RENDER_PARAM_FLIP_Y, params.pointer.getInt(stride))
         assertEquals(LibMpv.MPV_RENDER_PARAM_INVALID, params.pointer.getInt(stride * 2L))
         assertEquals(0, flipY.value)
+    }
+
+    @Test
+    fun trackingCredentialsRepositoryPersistsAndUpdatesDynamicConfig() {
+        val previous = TrackingCredentialsRepository.ensureLoaded()
+        try {
+            TrackingCredentialsRepository.saveTrakt("trakt-id-123", "trakt-secret-456")
+            TrackingCredentialsRepository.saveSimkl("simkl-id-789")
+            TrackingCredentialsRepository.saveMdbList("mdblist-id-012")
+
+            assertEquals("trakt-id-123", TrackingCredentialsRepository.traktClientId())
+            assertEquals("trakt-secret-456", TrackingCredentialsRepository.traktClientSecret())
+            assertEquals("simkl-id-789", TrackingCredentialsRepository.simklClientId())
+            assertEquals("mdblist-id-012", TrackingCredentialsRepository.mdblistClientId())
+
+            val dynamicConfig = MdbListConfiguration(
+                clientId = "",
+                appVersion = "1.0.5",
+                clientIdProvider = { TrackingCredentialsRepository.mdblistClientId() },
+            )
+            assertEquals("mdblist-id-012", dynamicConfig.clientId)
+        } finally {
+            TrackingCredentialsRepository.saveTrakt(previous.traktClientId, previous.traktClientSecret)
+            TrackingCredentialsRepository.saveSimkl(previous.simklClientId)
+            TrackingCredentialsRepository.saveMdbList(previous.mdblistClientId)
+        }
     }
 }
