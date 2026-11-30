@@ -8,7 +8,7 @@
 
   <img src="https://nuvio.tv/assets/nuvio-app-logo-wordmark.webp" alt="Nuvio" width="320" />
 
-  <h1>NuvioA4k - Windows</h1>
+  <h1>NuvioA4k - An Anime4k version of Nuvio</h1>
 
   <p>
     A custom (attempt at) 1:1 Windows PC port of <strong><a href="https://github.com/NuvioMedia/NuvioMobile">NuvioMobile</a></strong> built with Kotlin Multiplatform &amp; Compose Multiplatform, enhanced for desktop with <strong>libmpv</strong>, <strong>Anime4K v4.0.1 GPU upscaling</strong>, <strong>native Windows WASAPI bitstream audio passthrough</strong>, and a standalone portable Windows GUI release.
