@@ -39,8 +39,8 @@ internal object AppUpdaterRepository {
     }
 
     suspend fun getLatestChannelUpdate(channel: UpdateChannel): Result<AppUpdate> = runCatching {
-        val repoSlug = if (isDesktop) "K-Anudeep/NuvioA4k-Windows" else "NuvioMedia/NuvioMobile"
-        val userAgent = if (isDesktop) "NuvioA4k-Windows" else "NuvioMobile"
+        val repoSlug = if (isDesktop) "K-Anudeep/NuvioA4k" else "NuvioMedia/NuvioMobile"
+        val userAgent = if (isDesktop) "NuvioA4k" else "NuvioMobile"
         val response = httpRequestRaw(
             method = "GET",
             url = "https://api.github.com/repos/$repoSlug/${releasePath(channel)}",

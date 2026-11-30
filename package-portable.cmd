@@ -73,8 +73,8 @@ if not exist "%ROOT%\release" mkdir "%ROOT%\release"
     --type app-image ^
     --name NuvioA4k ^
     --app-version %DESKTOP_VERSION% ^
-    --vendor "NuvioA4k - Windows" ^
-    --description "NuvioA4k - Windows (NuvioMobile port with Anime4K v4.0.1 and WASAPI Passthrough)" ^
+    --vendor "NuvioA4k" ^
+    --description "NuvioA4k (NuvioMobile Desktop port with Anime4K v4.0.1 and Audio Passthrough)" ^
     --icon "%ROOT%\desktop-assets\icons\nuvio.ico" ^
     --input "%ROOT%\runtime-dist\lib" ^
     --main-jar composeApp-desktop.jar ^

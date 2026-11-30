@@ -7,7 +7,7 @@ internal actual fun currentDeviceClientMetadata(): DeviceClientMetadata {
         .getOrNull()
         ?.takeIf { it.isNotBlank() }
         ?: System.getenv("COMPUTERNAME")?.takeIf { it.isNotBlank() }
-        ?: "Windows Desktop"
+        ?: "Desktop"
 
     val osName = System.getProperty("os.name")?.lowercase().orEmpty()
     val platform = when {

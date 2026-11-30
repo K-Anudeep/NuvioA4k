@@ -74,7 +74,7 @@ actual object AppUpdaterPlatform {
 
             val request = Request.Builder()
                 .url(assetUrl)
-                .header("User-Agent", "NuvioA4k-Windows")
+                .header("User-Agent", "NuvioA4k")
                 .build()
 
             downloadClient.newCall(request).execute().use { response ->

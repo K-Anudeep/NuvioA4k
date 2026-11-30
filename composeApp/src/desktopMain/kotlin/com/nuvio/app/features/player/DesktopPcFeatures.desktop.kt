@@ -305,20 +305,22 @@ internal actual fun DesktopPcAudioSettingsSection(isTablet: Boolean) {
         ?: audio.outputDevice
 
     SettingsSection(
-        title = "Windows WASAPI Bitstream Passthrough (PC)",
+        title = "Desktop Audio Bitstream Passthrough",
         isTablet = isTablet,
     ) {
         SettingsGroup(isTablet = isTablet) {
-            SettingsSwitchRow(
-                title = "WASAPI Exclusive Mode",
-                description = "Bit-perfect hardware output bypassing Windows audio mixer",
-                checked = audio.wasapiExclusive,
-                isTablet = isTablet,
-                onCheckedChange = { checked ->
-                    DesktopAudioPassthrough.update { it.copy(wasapiExclusive = checked) }
-                },
-            )
-            SettingsGroupDivider(isTablet = isTablet)
+            if (com.nuvio.app.core.storage.DesktopAppPaths.isWindows) {
+                SettingsSwitchRow(
+                    title = "WASAPI Exclusive Mode",
+                    description = "Bit-perfect hardware output bypassing Windows audio mixer",
+                    checked = audio.wasapiExclusive,
+                    isTablet = isTablet,
+                    onCheckedChange = { checked ->
+                        DesktopAudioPassthrough.update { it.copy(wasapiExclusive = checked) }
+                    },
+                )
+                SettingsGroupDivider(isTablet = isTablet)
+            }
             SettingsSwitchRow(
                 title = "Passthrough ALL Audio Formats",
                 description = "Bitstream AC3, E-AC3, DTS, DTS-HD MA / DTS:X, TrueHD / Atmos (lossless PCM for FLAC/AAC)",
@@ -644,7 +646,7 @@ private fun WasapiDeviceDialog(
             if (devices.isEmpty()) {
                 DialogOption(
                     text = "auto",
-                    description = "Default Windows Audio Device",
+                    description = "Default System Audio Device",
                     selected = selectedDevice == "auto",
                     onClick = { onSelect("auto") },
                 )

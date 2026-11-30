@@ -35,7 +35,7 @@ import nuvio.composeapp.generated.resources.updates_debug_test_title
 import org.jetbrains.compose.resources.stringResource
 
 private const val PRIVACY_POLICY_URL = "https://nuvio.tv/privacy-policy"
-private const val DESKTOP_RELEASES_URL = "https://github.com/K-Anudeep/NuvioA4k-Windows/releases"
+private const val DESKTOP_RELEASES_URL = "https://github.com/K-Anudeep/NuvioA4k/releases"
 private const val UPSTREAM_REPO_URL = "https://github.com/NuvioMedia/NuvioMobile"
 
 internal fun LazyListScope.aboutSettingsContent(
@@ -55,8 +55,8 @@ internal fun LazyListScope.aboutSettingsContent(
             SettingsGroup(isTablet = isTablet) {
                 if (isDesktop) {
                     SettingsNavigationRow(
-                        title = "NuvioA4k - Windows",
-                        description = "v${AppVersionConfig.DESKTOP_VERSION_NAME} (Portable Windows x64)",
+                        title = "NuvioA4k",
+                        description = "v${AppVersionConfig.DESKTOP_VERSION_NAME} (Desktop x64)",
                         icon = Icons.Rounded.Computer,
                         isTablet = isTablet,
                         onClick = { uriHandler.openUri(DESKTOP_RELEASES_URL) },
@@ -147,7 +147,7 @@ internal fun LazyListScope.settingsFooterContent(isTablet: Boolean) {
             )
             if (isDesktop) {
                 Text(
-                    text = "NuvioA4k - Windows v${AppVersionConfig.DESKTOP_VERSION_NAME}",
+                    text = "NuvioA4k v${AppVersionConfig.DESKTOP_VERSION_NAME}",
                     modifier = Modifier.fillMaxWidth(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

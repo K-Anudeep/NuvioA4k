@@ -3,7 +3,7 @@ package com.nuvio.app
 class DesktopPlatform : Platform {
     override val name: String = buildString {
         append("Desktop (")
-        append(System.getProperty("os.name") ?: "Windows")
+        append(System.getProperty("os.name") ?: "Desktop")
         val version = System.getProperty("os.version")
         if (!version.isNullOrBlank()) {
             append(' ')
